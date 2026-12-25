@@ -774,7 +774,7 @@ $('install').onclick = async () => { const a = ask; ask = null; await a?.prompt(
   try { db = await openDb(); db.onversionchange = () => db.close(); for (const b of await tx(['books'], 'readonly', t => t.objectStore('books').getAll())) books.set(b.id, b); }
   catch { $('warn').hidden = false; $('warn').textContent = 'Cette copie ne peut rien enregistrer : le navigateur bloque le stockage ici. Ouvre l’app depuis son adresse https, hors navigation privée.'; }
   render(); sweep();
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
 })();
 }
 </script>
