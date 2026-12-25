@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ex Libris Noctis</title>
 <meta name="theme-color" content="#0c0a12"><meta name="referrer" content="strict-origin">
@@ -41,9 +41,9 @@ textarea{resize:vertical;line-height:1.5}
 #rose text{font-family:var(--black);text-anchor:middle;pointer-events:none}
 #rose .off{cursor:default}
 .tools{display:grid;gap:.6rem;padding:1rem;max-width:760px;margin:auto}
-.row{display:flex;gap:.6rem;flex-wrap:wrap}.row>*{flex:1 1 8rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap}.row>*{flex:1 1 8rem}.row>.seg{flex:1 1 auto}
 .seg{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
-.seg button{flex:1;min-height:44px;color:var(--ash)}
+.seg button{flex:1 1 auto;padding:0 .55rem;white-space:nowrap;min-height:44px;color:var(--ash)}
 .seg [aria-pressed=true]{background:var(--stone2);color:var(--bone);box-shadow:inset 0 -2px var(--gold)}
 
 /* shelves */
@@ -113,45 +113,45 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:.25rem 1rem;margin:0}dt{color
 <main id="main">
  <div class="warn" id="warn" role="alert" hidden></div>
  <header class="nave"><h1>Ex Libris Noctis</h1><p id="tally"></p>
-  <svg id="rose" viewBox="-160 -160 320 320" role="group" aria-label="Rose window: jump to a letter"></svg></header>
+  <svg id="rose" viewBox="-160 -160 320 320" role="group" aria-label="Rosace : aller à une lettre"></svg></header>
  <div class="tools" id="tools">
-  <input type="search" id="q" placeholder="Search title, author, review" aria-label="Search the library" autocomplete="off">
-  <div class="row"><div class="seg" id="sort" role="group" aria-label="File by"><button data-v="title">By title</button><button data-v="author">By author</button></div>
-  <div class="seg" id="look" role="group" aria-label="Show"><button data-v="covers">Covers</button><button data-v="spines">Spines</button></div></div>
+  <input type="search" id="q" placeholder="Titre, auteur, critique…" aria-label="Chercher dans la bibliothèque" autocomplete="off">
+  <div class="row"><div class="seg" id="sort" role="group" aria-label="Classer"><button data-v="title">Par titre</button><button data-v="author">Par auteur</button></div>
+  <div class="seg" id="look" role="group" aria-label="Afficher"><button data-v="covers">Couvertures</button><button data-v="spines">Tranches</button></div></div>
  </div>
  <div id="shelves"></div>
 </main>
-<nav class="bar" id="bar"><button id="bType">Type ISBN</button><button class="scan" id="bScan">Scan</button><button id="bVault">Vault</button></nav>
+<nav class="bar" id="bar"><button id="bType">Taper l’ISBN</button><button class="scan" id="bScan">Scanner</button><button id="bVault">Crypte</button></nav>
 
-<section class="sheet" id="cam" role="dialog" aria-label="Scan a barcode" hidden>
+<section class="sheet" id="cam" role="dialog" aria-label="Scanner un code-barres" hidden>
  <video id="video" playsinline muted autoplay></video><div class="frame" id="frame"></div>
- <div class="camtop"><button class="btn" data-close>Close</button><button class="btn" id="torch" hidden>Light</button></div>
- <div class="cambot"><p id="camMsg" aria-live="polite"></p><div class="row"><button class="btn" id="camPhoto">Use a photo</button><button class="btn" id="camType">Type ISBN</button></div></div>
+ <div class="camtop"><button class="btn" data-close>Fermer</button><button class="btn" id="torch" hidden>Lampe</button></div>
+ <div class="cambot"><p id="camMsg" aria-live="polite"></p><div class="row"><button class="btn" id="camPhoto">Utiliser une photo</button><button class="btn" id="camType">Taper l’ISBN</button></div></div>
 </section>
-<section class="sheet" id="type" role="dialog" aria-label="Type the ISBN" hidden>
- <div class="top"><h2>Type the ISBN</h2><button data-close>Close</button></div>
- <form id="isbnForm"><label class="field"><span>10 or 13 digits, dashes optional</span><input type="text" id="isbn" inputmode="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" placeholder="978…"></label>
- <p class="note" id="isbnMsg" aria-live="polite"></p><button class="btn main" style="width:100%">Add to the library</button></form>
- <h3 class="s">No ISBN at all?</h3><p class="note">Books from before about 1970 rarely have one. Add those by hand.</p><button class="btn" id="byHand">Add by hand</button>
+<section class="sheet" id="type" role="dialog" aria-label="Taper l’ISBN" hidden>
+ <div class="top"><h2>Taper l’ISBN</h2><button data-close>Fermer</button></div>
+ <form id="isbnForm"><label class="field"><span>10 ou 13 chiffres, tirets facultatifs</span><input type="text" id="isbn" inputmode="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" placeholder="978…"></label>
+ <p class="note" id="isbnMsg" aria-live="polite"></p><button class="btn main" style="width:100%">Ajouter à la bibliothèque</button></form>
+ <h3 class="s">Pas d’ISBN du tout ?</h3><p class="note">Les livres d’avant 1970 environ en ont rarement un. Ajoute-les à la main.</p><button class="btn" id="byHand">Ajouter à la main</button>
 </section>
-<section class="sheet" id="book" role="dialog" aria-label="Book" hidden></section>
-<section class="sheet" id="edit" role="dialog" aria-label="Edit details" hidden>
- <div class="top"><h2 id="editT">Edit details</h2><button data-close>Cancel</button></div>
- <form id="editForm"><label class="field"><span>Title</span><input type="text" name="title" required></label><label class="field"><span>Subtitle</span><input type="text" name="subtitle"></label>
- <label class="field"><span>Author</span><input type="text" name="author"></label><label class="field"><span>File author under (surname first)</span><input type="text" name="authorSort"></label>
- <label class="field"><span>Publisher</span><input type="text" name="publisher"></label><div class="row"><label class="field"><span>Year</span><input type="text" name="year" inputmode="numeric"></label><label class="field"><span>Pages</span><input type="text" name="pages" inputmode="numeric"></label>
- <label class="field"><span>Language</span><select name="lang"><option value="">Unknown</option><option value="fr">French</option><option value="en">English</option><option value="nl">Dutch</option><option value="de">German</option><option value="es">Spanish</option><option value="it">Italian</option></select></label></div>
- <button class="btn main" style="width:100%">Save</button></form>
+<section class="sheet" id="book" role="dialog" aria-label="Livre" hidden></section>
+<section class="sheet" id="edit" role="dialog" aria-label="Modifier la fiche" hidden>
+ <div class="top"><h2 id="editT">Modifier la fiche</h2><button data-close>Annuler</button></div>
+ <form id="editForm"><label class="field"><span>Titre</span><input type="text" name="title" required></label><label class="field"><span>Sous-titre</span><input type="text" name="subtitle"></label>
+ <label class="field"><span>Auteur</span><input type="text" name="author"></label><label class="field"><span>Classer l’auteur à (nom, prénom)</span><input type="text" name="authorSort"></label>
+ <label class="field"><span>Éditeur</span><input type="text" name="publisher"></label><div class="row"><label class="field"><span>Année</span><input type="text" name="year" inputmode="numeric"></label><label class="field"><span>Pages</span><input type="text" name="pages" inputmode="numeric"></label>
+ <label class="field"><span>Langue</span><select name="lang"><option value="">Inconnue</option><option value="fr">Français</option><option value="en">Anglais</option><option value="nl">Néerlandais</option><option value="de">Allemand</option><option value="es">Espagnol</option><option value="it">Italien</option></select></label></div>
+ <button class="btn main" style="width:100%">Enregistrer</button></form>
 </section>
-<section class="sheet" id="vault" role="dialog" aria-label="Vault" hidden>
- <div class="top"><h2>The Vault</h2><button data-close>Close</button></div>
+<section class="sheet" id="vault" role="dialog" aria-label="Crypte" hidden>
+ <div class="top"><h2>La crypte</h2><button data-close>Fermer</button></div>
  <p id="vStat"></p>
- <h3 class="s">Backup</h3><p class="note">The library lives on this phone only. Clearing the browser's site data burns it down, so save a copy now and then.</p>
- <div class="row"><button class="btn main" id="save">Save a backup</button><button class="btn" id="load">Restore a backup</button></div><p class="note" id="backMsg" aria-live="polite"></p>
- <h3 class="s">Filing</h3><label class="check"><input type="checkbox" id="skip"><span>Ignore The, Le, La, L' and friends, so Le Petit Prince sits under P</span></label>
- <h3 class="s">Install</h3><button class="btn" id="install" hidden>Put it on the home screen</button><p class="note" id="installMsg"></p>
- <h3 class="s">Catalogues</h3><p class="note">Every ISBN is sent to these four, and nothing else leaves the phone.</p><ul class="src"><li><a href="https://api.bnf.fr/fr/api-sru-catalogue-general" target="_blank" rel="noopener">BnF, catalogue général</a></li><li><a href="https://openlibrary.org/developers/api" target="_blank" rel="noopener">Open Library</a></li><li><a href="https://api.inventaire.io/" target="_blank" rel="noopener">Inventaire</a></li><li><a href="https://developers.google.com/books/docs/v1/using" target="_blank" rel="noopener">Google Books</a></li></ul>
- <label class="field" style="margin-top:1rem"><span>Google Books key (optional: without one Google often refuses)</span><input type="text" id="gkey" autocomplete="off" spellcheck="false"></label>
+ <h3 class="s">Sauvegarde</h3><p class="note">La bibliothèque ne vit que sur ce téléphone. Effacer les données du site dans le navigateur la réduit en cendres : fais une copie de temps en temps.</p>
+ <div class="row"><button class="btn main" id="save">Sauvegarder</button><button class="btn" id="load">Restaurer</button></div><p class="note" id="backMsg" aria-live="polite"></p>
+ <h3 class="s">Classement</h3><label class="check"><input type="checkbox" id="skip"><span>Ignorer Le, La, L’, The et compagnie : Le Petit Prince se range à P</span></label>
+ <h3 class="s">Installation</h3><button class="btn" id="install" hidden>Mettre sur l’écran d’accueil</button><p class="note" id="installMsg"></p>
+ <h3 class="s">Catalogues</h3><p class="note">Chaque ISBN est envoyé à ces quatre-là, et rien d’autre ne quitte le téléphone.</p><ul class="src"><li><a href="https://api.bnf.fr/fr/api-sru-catalogue-general" target="_blank" rel="noopener">BnF, catalogue général</a></li><li><a href="https://openlibrary.org/developers/api" target="_blank" rel="noopener">Open Library</a></li><li><a href="https://api.inventaire.io/" target="_blank" rel="noopener">Inventaire</a></li><li><a href="https://developers.google.com/books/docs/v1/using" target="_blank" rel="noopener">Google Books</a></li></ul>
+ <label class="field" style="margin-top:1rem"><span>Clé Google Books (facultative : sans elle, Google refuse souvent)</span><input type="text" id="gkey" autocomplete="off" spellcheck="false"></label>
 </section>
 <input type="file" id="fPhoto" accept="image/*" capture="environment" hidden><input type="file" id="fCover" accept="image/*" hidden><input type="file" id="fBack" accept=".json,application/json,text/plain" hidden>
 <div id="toast" class="toast" role="status" hidden></div>
@@ -178,22 +178,22 @@ const Core = (() => {
   // Accepts anything typed or scanned. Returns {ok, isbn} or {ok:false, why}.
   function readIsbn(raw) {
     const d = digits(raw);
-    if (!d) return { ok: false, why: 'Type the number printed under the barcode.' };
+    if (!d) return { ok: false, why: 'Tape le numéro imprimé sous le code-barres.' };
     if (d.length === 10) {
-      if (!/^\d{9}[\dX]$/.test(d)) return { ok: false, why: 'An X can only be the last character.' };
-      if (check10(d.slice(0, 9)) !== d[9]) return { ok: false, why: 'One digit is off: the check digit does not match. Compare it with the book.' };
+      if (!/^\d{9}[\dX]$/.test(d)) return { ok: false, why: 'Un X ne peut être que le dernier caractère.' };
+      if (check10(d.slice(0, 9)) !== d[9]) return { ok: false, why: 'Un chiffre cloche : la clé de contrôle ne correspond pas. Compare avec le livre.' };
       const b = '978' + d.slice(0, 9);
       return { ok: true, isbn: b + check13(b) };
     }
     if (d.length === 13) {
-      if (!/^\d{13}$/.test(d)) return { ok: false, why: 'A 13-digit code has no X in it.' };
-      if (check13(d.slice(0, 12)) !== d[12]) return { ok: false, why: 'One digit is off: the check digit does not match. Compare it with the book.' };
-      if (d.startsWith('977')) return { ok: false, why: 'That is a magazine barcode (977). Books start with 978 or 979.' };
-      if (d.startsWith('9790')) return { ok: false, why: 'That is a sheet music barcode (979-0), not a book.' };
-      if (!/^97[89]/.test(d)) return { ok: false, why: 'That is a shop barcode, not a book one. Look for a number starting with 978 or 979, often inside the cover on older paperbacks.' };
+      if (!/^\d{13}$/.test(d)) return { ok: false, why: 'Un code à 13 chiffres ne contient pas de X.' };
+      if (check13(d.slice(0, 12)) !== d[12]) return { ok: false, why: 'Un chiffre cloche : la clé de contrôle ne correspond pas. Compare avec le livre.' };
+      if (d.startsWith('977')) return { ok: false, why: 'C’est un code-barres de magazine (977). Un livre commence par 978 ou 979.' };
+      if (d.startsWith('9790')) return { ok: false, why: 'C’est un code-barres de partition (979-0), pas de livre.' };
+      if (!/^97[89]/.test(d)) return { ok: false, why: 'C’est un code-barres de magasin, pas de livre. Cherche un numéro qui commence par 978 ou 979, souvent à l’intérieur de la couverture sur les vieux poches.' };
       return { ok: true, isbn: d };
     }
-    return { ok: false, why: `An ISBN has 10 or 13 digits. This one has ${d.length}.` };
+    return { ok: false, why: `Un ISBN a 10 ou 13 chiffres. Celui-ci en a ${d.length}.` };
   }
 
   function langOf(isbn) {
@@ -379,7 +379,7 @@ const tx = (stores, mode, fn) => new Promise((ok, no) => {
   t.oncomplete = () => ok(out && 'result' in out ? out.result : undefined);
   t.onerror = t.onabort = () => no(t.error || new Error('write refused'));
 });
-const FULL = 'Could not save: the phone refused the write, probably because storage is full.';
+const FULL = 'Impossible d’enregistrer : le téléphone a refusé l’écriture, sans doute parce que la mémoire est pleine.';
 async function put(b) {
   b.updated = Date.now(); books.set(b.id, b);
   try { await tx(['books'], 'readwrite', t => { t.objectStore('books').put(b); }); return true; }
@@ -450,7 +450,7 @@ function rose(count, total) {
   for (let i = 0; i < 26; i++) {
     const L = String.fromCharCode(65 + i), a = i * A, n = count[L] || 0, c = GLASS[i % 5];
     const d = `M${p(60, a - h)}L${p(126, a - h)}Q${p(146, a - h * .8)} ${p(153, a)}Q${p(146, a + h * .8)} ${p(126, a + h)}L${p(60, a + h)}Z`;
-    s += `<g class="pane ${n ? 'lit' : 'off'}" style="--c:${c}" data-l="${L}" ${n ? `role="button" tabindex="0" aria-label="${L}, ${n} book${n > 1 ? 's' : ''}"` : 'aria-hidden="true"'}><path d="${d}" fill="${c}" fill-opacity="${n ? 1 : .13}" stroke="#0a0810" stroke-width="1.5"/>
+    s += `<g class="pane ${n ? 'lit' : 'off'}" style="--c:${c}" data-l="${L}" ${n ? `role="button" tabindex="0" aria-label="${L}, ${n} livre${n > 1 ? 's' : ''}"` : 'aria-hidden="true"'}><path d="${d}" fill="${c}" fill-opacity="${n ? 1 : .13}" stroke="#0a0810" stroke-width="1.5"/>
 <path d="M${p(66, a)}L${p(104, a)}" stroke="#0a0810" stroke-opacity=".45" stroke-width="1.5"/><text x="${(126 * Math.sin(a)).toFixed(1)}" y="${(-126 * Math.cos(a) + 7).toFixed(1)}" font-size="21" fill="${n ? '#fff' : '#6e637f'}">${L}</text></g>`;
   }
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; s += `<ellipse cx="${(38 * Math.sin(a)).toFixed(1)}" cy="${(-38 * Math.cos(a)).toFixed(1)}" rx="12" ry="17" transform="rotate(${i * 45} ${(38 * Math.sin(a)).toFixed(1)} ${(-38 * Math.cos(a)).toFixed(1)})" fill="${GLASS[(i * 2) % 5]}" fill-opacity="${total ? .85 : .16}" stroke="#0a0810" stroke-width="2"/>`; }
@@ -465,7 +465,7 @@ $('rose').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 
 const CLOTH = ['#5a1626', '#1f2f5c', '#1d4a3a', '#4b2560', '#5c3a17', '#33303f', '#6b2a1c', '#17454f'];
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const cloth = b => CLOTH[hash(b.id) % CLOTH.length];
-const name = b => b.title || (b.isbn ? 'ISBN ' + b.isbn : 'Untitled');
+const name = b => b.title || (b.isbn ? 'ISBN ' + b.isbn : 'Sans titre');
 const plate = b => `<span class="plate"><b>${esc(name(b))}</b><i>${esc(b.author)}</i></span>`;
 const coll = new Intl.Collator('fr', { sensitivity: 'base', numeric: true, ignorePunctuation: true });
 const keyOf = b => prefs.sort === 'author' ? Core.authorKey(b) : b.title ? Core.titleKey(b.title, b.lang, prefs.skip) : '';
@@ -489,14 +489,14 @@ function render() {
   const count = {}; for (const l in groups) count[l] = groups[l].length;
   rose(count, list.length);
   const marked = all.filter(b => b.mark), avg = marked.length ? (marked.reduce((s, b) => s + b.mark, 0) / marked.length).toFixed(1) : '';
-  $('tally').textContent = !all.length ? 'A library for the dark hours' : `${all.length} book${all.length > 1 ? 's' : ''}${avg ? `, ${marked.length} judged, average ${avg}/10` : ', none judged yet'}`;
+  $('tally').textContent = !all.length ? 'Une bibliothèque pour les heures sombres' : `${all.length} livre${all.length > 1 ? 's' : ''}${avg ? `, ${marked.length} jugé${marked.length > 1 ? 's' : ''}, moyenne ${avg.replace('.', ',')}/10` : ', aucun jugé pour l’instant'}`;
   $('tools').hidden = !all.length;
   for (const [id, v] of [['sort', prefs.sort], ['look', prefs.look]]) for (const x of $(id).children) x.setAttribute('aria-pressed', x.dataset.v === v);
-  if (!all.length) { $('shelves').innerHTML = '<div class="bare"><h2>The shelves are bare</h2><p>Scan the barcode on the back of a book. Its letter lights up in the window.</p></div>'; return; }
-  if (!list.length) { $('shelves').innerHTML = '<div class="bare"><h2>Nothing stirs</h2><p>No book matches that search.</p></div>'; return; }
+  if (!all.length) { $('shelves').innerHTML = '<div class="bare"><h2>Les rayons sont vides</h2><p>Scanne le code-barres au dos d’un livre. Sa lettre s’allume dans la rosace.</p></div>'; return; }
+  if (!list.length) { $('shelves').innerHTML = '<div class="bare"><h2>Rien ne bouge</h2><p>Aucun livre ne correspond à cette recherche.</p></div>'; return; }
   const spines = prefs.look === 'spines';
-  $('shelves').innerHTML = Object.keys(groups).sort((a, b) => (a === '#') - (b === '#') || (a < b ? -1 : 1)).map(l => `<section class="bay" id="bay-${l === '#' ? 'other' : l}"><h2><b>${l === '#' ? '&amp;' : l}</b><small>${l === '#' ? 'numbers and the unidentified' : groups[l].length + (groups[l].length > 1 ? ' books' : ' book')}</small></h2><div class="shelf ${spines ? 'spines' : 'covers'}">${groups[l].map(b => {
-    const lab = `aria-label="${esc(name(b) + (b.author ? ', ' + b.author : '') + (b.mark ? ', ' + b.mark + ' out of 10' : ''))}" data-id="${esc(b.id)}"`;
+  $('shelves').innerHTML = Object.keys(groups).sort((a, b) => (a === '#') - (b === '#') || (a < b ? -1 : 1)).map(l => `<section class="bay" id="bay-${l === '#' ? 'other' : l}"><h2><b>${l === '#' ? '&amp;' : l}</b><small>${l === '#' ? 'chiffres et non identifiés' : groups[l].length + (groups[l].length > 1 ? ' livres' : ' livre')}</small></h2><div class="shelf ${spines ? 'spines' : 'covers'}">${groups[l].map(b => {
+    const lab = `aria-label="${esc(name(b) + (b.author ? ', ' + b.author : '') + (b.mark ? ', ' + b.mark + ' sur 10' : ''))}" data-id="${esc(b.id)}"`;
     if (spines) { const h = hash(b.id + 'x'); return `<button class="spine" ${lab} style="--cloth:${cloth(b)};--w:${Math.round(Math.min(58, 30 + (b.pages || 220) / 28))}px;--t:${166 + h % 26}px"><span><b>${esc(name(b))}</b>${b.mark ? `<em>${b.mark}</em>` : ''}</span></button>`; }
     return `<button class="vol" ${lab}>${b.mark ? `<span class="seal">${b.mark}</span>` : ''}<span class="art" data-art="${esc(b.id)}" style="--cloth:${cloth(b)}">${plate(b)}</span></button>`;
   }).join('')}</div></section>`).join('');
@@ -560,18 +560,18 @@ async function sweep() { // finish books scanned without a connection
   if (sweeping || !online()) return; sweeping = true;
   try { const todo = [...books.values()].filter(b => b.pending); let ok = 0;
     for (const b of todo) { await identify(b.id); if (!b.pending && b.title) ok++; }
-    if (ok) toast(`${ok} book${ok > 1 ? 's' : ''} identified`); } finally { sweeping = false; }
+    if (ok) toast(`${ok} livre${ok > 1 ? 's identifiés' : ' identifié'}`); } finally { sweeping = false; }
 }
 addEventListener('online', sweep);
 
 // ---------- adding
 const blank = isbn => ({ id: isbn || 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), isbn: isbn || '', title: '', subtitle: '', author: '', authorSort: '', publisher: '', year: '', pages: 0, lang: Core.langOf(isbn), mark: 0, review: '', cover: false, hotlink: '', edited: [], sources: [], pending: !!isbn, added: Date.now(), updated: 0 });
 async function addIsbn(isbn) {
-  if (books.has(isbn)) { drawBook(isbn); swap('book'); toast('Already on your shelves'); return; }
+  if (books.has(isbn)) { drawBook(isbn); swap('book'); toast('Déjà dans tes rayons'); return; }
   const b = blank(isbn); if (!await put(b)) { books.delete(isbn); return; }
   navigator.storage?.persist?.().catch(() => {});
   drawBook(isbn); swap('book'); navigator.vibrate?.(60);
-  if (online()) identify(isbn); else toast('Saved. It will be identified once you are back online.');
+  if (online()) identify(isbn); else toast('Enregistré. Il sera identifié dès le retour du réseau.');
 }
 async function remove(id) {
   const b = books.get(id); if (!b) return;
@@ -579,29 +579,29 @@ async function remove(id) {
   clearTimeout(revT); revT = 0; books.delete(id);
   await tx(['books', 'covers'], 'readwrite', t => { t.objectStore('books').delete(id); t.objectStore('covers').delete(id); }).catch(() => {});
   close();
-  toast('Removed ' + name(b), 'Undo', async () => { if (c) await tx(['covers'], 'readwrite', t => { t.objectStore('covers').put(c); }).catch(() => {}); await put(b); render(); });
+  toast('Retiré : ' + name(b), 'Annuler', async () => { if (c) await tx(['covers'], 'readwrite', t => { t.objectStore('covers').put(c); }).catch(() => {}); await put(b); render(); });
 }
 
 // ---------- book page
 let cur = null, revT = 0;
-const STATE = { found: 'found', none: 'not listed', down: 'no answer', quota: 'refused, over quota' };
+const STATE = { found: 'trouvé', none: 'inconnu au catalogue', down: 'pas de réponse', quota: 'refus, quota dépassé' };
 function drawBook(id) {
   const b = books.get(id); if (!b) return; cur = id;
   const wait = busy.has(id), row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
-  const msg = wait ? 'Consulting the catalogues…' : b.title ? '' : b.pending ? 'Saved, not identified yet. It retries by itself when you are online.' : 'No catalogue knows this one. Fill it in with Edit details.';
-  $('book').innerHTML = `<div class="top"><h2>${b.title ? 'Shelf ' + esc(Core.letterOf(keyOf(b)).replace('#', '&')) : 'New arrival'}</h2><button data-close>Close</button></div>
+  const msg = wait ? 'Consultation des catalogues…' : b.title ? '' : b.pending ? 'Enregistré, pas encore identifié. Nouvel essai automatique dès qu’il y a du réseau.' : 'Aucun catalogue ne le connaît. Complète-le avec Modifier la fiche.';
+  $('book').innerHTML = `<div class="top"><h2>${b.title ? 'Rayon ' + esc(Core.letterOf(keyOf(b)).replace('#', '&')) : 'Nouvel arrivant'}</h2><button data-close>Fermer</button></div>
 <div class="head"><span class="art" id="bigArt" style="--cloth:${cloth(b)}">${plate(b)}</span><div><h3>${esc(name(b))}</h3>${b.subtitle ? `<p class="note">${esc(b.subtitle)}</p>` : ''}<p>${esc(b.author)}</p></div></div>
 <p class="note" aria-live="polite" ${msg ? '' : 'hidden'}>${msg}</p>
-<div class="mark"><h3 style="font-size:1.5rem" id="mk">Your mark</h3><b id="markOut"></b></div><div class="candles" id="candles" role="radiogroup" aria-labelledby="mk">${Array.from({ length: 10 }, (_, i) => `<button role="radio" data-m="${i + 1}" aria-label="${i + 1} out of 10" style="--k:${[52, 60, 48, 64, 56, 66, 54, 62, 58, 70][i]}px"><i>${i + 1}</i></button>`).join('')}</div><p class="note">Tap the same candle again to snuff them all.</p>
-<h3 class="s"><label for="review">Your review</label></h3><textarea id="review" rows="6" placeholder="Speak ill of the dead if you must.">${esc(b.review)}</textarea><p class="note" id="revMsg" aria-live="polite">Saves as you type.</p>
-<button class="btn main" id="next" style="width:100%">Scan another</button>
-<h3 class="s">Details</h3><dl>${row('ISBN', b.isbn)}${row('Publisher', b.publisher)}${row('Year', b.year)}${row('Pages', b.pages)}${row('Added', new Date(b.added).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }))}</dl>
-${b.sources.length ? `<h3 class="s">Where this came from</h3><ul class="src">${b.sources.map(s => `<li><span>${esc(SRC[s.k]?.name)}</span>${s.state === 'found' && /^https:/.test(s.link) ? `<a href="${esc(s.link)}" target="_blank" rel="noopener">see the record</a>` : `<span class="note">${STATE[s.state] || ''}</span>`}</li>`).join('')}</ul>` : ''}
-<div class="acts"><button class="btn" id="aEdit">Edit details</button><button class="btn" id="aCover">Change cover</button>${b.isbn ? `<button class="btn" id="aAgain" ${wait ? 'disabled' : ''}>Look up again</button>` : ''}<button class="btn bad" id="aDel">Remove</button></div>`;
+<div class="mark"><h3 style="font-size:1.5rem" id="mk">Ta note</h3><b id="markOut"></b></div><div class="candles" id="candles" role="radiogroup" aria-labelledby="mk">${Array.from({ length: 10 }, (_, i) => `<button role="radio" data-m="${i + 1}" aria-label="${i + 1} sur 10" style="--k:${[52, 60, 48, 64, 56, 66, 54, 62, 58, 70][i]}px"><i>${i + 1}</i></button>`).join('')}</div><p class="note">Retouche la même bougie pour tout éteindre.</p>
+<h3 class="s"><label for="review">Ta critique</label></h3><textarea id="review" rows="6" placeholder="Dis du mal des morts si tu y tiens.">${esc(b.review)}</textarea><p class="note" id="revMsg" aria-live="polite">S’enregistre pendant que tu écris.</p>
+<button class="btn main" id="next" style="width:100%">Scanner un autre livre</button>
+<h3 class="s">Fiche</h3><dl>${row('ISBN', b.isbn)}${row('Éditeur', b.publisher)}${row('Année', b.year)}${row('Pages', b.pages)}${row('Ajouté le', new Date(b.added).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}</dl>
+${b.sources.length ? `<h3 class="s">D’où viennent ces infos</h3><ul class="src">${b.sources.map(s => `<li><span>${esc(SRC[s.k]?.name)}</span>${s.state === 'found' && /^https:/.test(s.link) ? `<a href="${esc(s.link)}" target="_blank" rel="noopener">voir la notice</a>` : `<span class="note">${STATE[s.state] || ''}</span>`}</li>`).join('')}</ul>` : ''}
+<div class="acts"><button class="btn" id="aEdit">Modifier la fiche</button><button class="btn" id="aCover">Changer l’image</button>${b.isbn ? `<button class="btn" id="aAgain" ${wait ? 'disabled' : ''}>Rechercher encore</button>` : ''}<button class="btn bad" id="aDel">Retirer</button></div>`;
   paintMark(b); fillArt($('bigArt'), b);
 }
 function paintMark(b) {
-  $('markOut').textContent = b.mark ? b.mark + '/10' : 'unlit';
+  $('markOut').textContent = b.mark ? b.mark + '/10' : 'éteinte';
   document.querySelectorAll('#candles button').forEach(x => { const m = +x.dataset.m; x.classList.toggle('on', m <= b.mark); x.setAttribute('aria-checked', m === b.mark); x.tabIndex = m === (b.mark || 1) ? 0 : -1; });
 }
 function redraw(id) { // never wipe a review being typed
@@ -613,11 +613,11 @@ function redraw(id) { // never wipe a review being typed
 async function flushReview() {
   if (!revT) return; clearTimeout(revT); revT = 0;
   const b = books.get(cur), r = $('review'); if (!b || !r) return;
-  b.review = r.value; const ok = await put(b); const m = $('revMsg'); if (m) m.textContent = ok ? 'Saved.' : FULL;
+  b.review = r.value; const ok = await put(b); const m = $('revMsg'); if (m) m.textContent = ok ? 'Enregistré.' : FULL;
 }
 addEventListener('pagehide', flushReview);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { flushReview(); if (stream) stopCam(); } else if (stack.at(-1) === 'cam') startCam(); });
-$('book').addEventListener('input', e => { if (e.target.id === 'review') { $('revMsg').textContent = 'Writing…'; clearTimeout(revT); revT = setTimeout(flushReview, 600); } });
+$('book').addEventListener('input', e => { if (e.target.id === 'review') { $('revMsg').textContent = 'Écriture…'; clearTimeout(revT); revT = setTimeout(flushReview, 600); } });
 const setMark = m => { const b = books.get(cur); if (b) { b.mark = m; paintMark(b); put(b); } };
 $('book').addEventListener('keydown', e => {
   const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key], c = e.target.closest('#candles button'); if (!d || !c) return;
@@ -629,16 +629,16 @@ $('book').addEventListener('click', e => {
   if (t.id === 'next') { flushReview(); swap('cam'); startCam(); }
   if (t.id === 'aEdit') { flushReview(); editing = b; fillEdit(b); open('edit'); }
   if (t.id === 'aCover') $('fCover').click();
-  if (t.id === 'aAgain') { if (!online()) toast('No connection right now'); else identify(b.id); }
+  if (t.id === 'aAgain') { if (!online()) toast('Pas de réseau pour l’instant'); else identify(b.id); }
   if (t.id === 'aDel') remove(b.id);
 });
 $('fCover').addEventListener('change', async e => {
   const f = e.target.files[0], b = books.get(cur); e.target.value = ''; if (!f || !b) return;
-  try { await putCover(b, await shrink(f)); redraw(b.id); } catch { toast('That picture could not be read or saved'); }
+  try { await putCover(b, await shrink(f)); redraw(b.id); } catch { toast('Impossible de lire ou d’enregistrer cette image'); }
 });
 
 let editing = null;
-function fillEdit(b) { $('editT').textContent = b.title ? 'Edit details' : 'Add details'; for (const f of FIELDS) $('editForm').elements[f].value = b[f] || ''; }
+function fillEdit(b) { $('editT').textContent = b.title ? 'Modifier la fiche' : 'Remplir la fiche'; for (const f of FIELDS) $('editForm').elements[f].value = b[f] || ''; }
 $('editForm').addEventListener('submit', async e => {
   e.preventDefault(); const b = editing, isNew = !books.has(b.id), was = b.author;
   for (const f of FIELDS) { let v = $('editForm').elements[f].value.trim(); if (f === 'pages') v = Math.min(99999, parseInt(v, 10) || 0);
@@ -651,7 +651,7 @@ $('editForm').addEventListener('submit', async e => {
 // ---------- typing an ISBN
 $('bType').onclick = () => { $('isbn').value = ''; $('isbnMsg').textContent = ''; open('type'); $('isbn').focus(); };
 $('isbn').addEventListener('input', () => { const n = Core.digits($('isbn').value).length, r = Core.readIsbn($('isbn').value), m = $('isbnMsg');
-  m.className = 'note ' + (r.ok ? 'good' : ''); m.textContent = r.ok ? 'Valid ISBN.' : n === 10 || n >= 13 ? r.why : n ? n + ' digits so far' : ''; });
+  m.className = 'note ' + (r.ok ? 'good' : ''); m.textContent = r.ok ? 'ISBN valide.' : n === 10 || n >= 13 ? r.why : n ? n + (n > 1 ? ' chiffres' : ' chiffre') + ' pour l’instant' : ''; });
 $('isbnForm').addEventListener('submit', e => { e.preventDefault(); const r = Core.readIsbn($('isbn').value); if (!r.ok) { $('isbnMsg').className = 'note err'; $('isbnMsg').textContent = r.why; return; } $('isbn').blur(); addIsbn(r.isbn); });
 $('byHand').onclick = () => { editing = blank(''); fillEdit(editing); swap('edit'); };
 
@@ -670,8 +670,8 @@ async function readCanvas(c, hard) {
 const pickIsbn = codes => { let bad = null; for (const c of codes) { const r = Core.readIsbn(c); if (r.ok) return r; bad ||= r; } return bad; };
 const camSay = t => { $('camMsg').textContent = t; };
 async function startCam() {
-  const run = ++camRun; $('torch').hidden = true; $('frame').hidden = false; camSay('Waking the camera…');
-  if (!navigator.mediaDevices?.getUserMedia) { $('frame').hidden = true; return camSay('Live scanning needs the app opened from its https address. A photo of the barcode works here too.'); }
+  const run = ++camRun; $('torch').hidden = true; $('frame').hidden = false; camSay('Réveil de la caméra…');
+  if (!navigator.mediaDevices?.getUserMedia) { $('frame').hidden = true; return camSay('Le scan en direct exige d’ouvrir l’app depuis son adresse https. Une photo du code-barres marche aussi ici.'); }
   try {
     if (!native && 'BarcodeDetector' in window) { try { if ((await BarcodeDetector.getSupportedFormats()).includes('ean_13')) native = new BarcodeDetector({ formats: ['ean_13'] }); } catch {} }
     const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
@@ -680,10 +680,10 @@ async function startCam() {
     const tr = s.getVideoTracks()[0], cap = tr.getCapabilities?.() || {};
     if (cap.focusMode?.includes('continuous')) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
     if (cap.torch) { let on = false; $('torch').hidden = false; $('torch').onclick = () => { on = !on; tr.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); }; }
-    camSay('Fit the barcode on the back cover inside the frame'); scanLoop(run);
+    camSay('Place le code-barres du dos du livre dans le cadre'); scanLoop(run);
   } catch (e) {
     if (run !== camRun) return; $('frame').hidden = true;
-    camSay(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it in the browser\'s site settings, or use a photo.' : e.name === 'NotFoundError' ? 'No camera found. Use a photo or type the ISBN.' : 'The camera will not start, another app may be using it. Use a photo or type the ISBN.');
+    camSay(e.name === 'NotAllowedError' ? 'La caméra est bloquée. Autorise-la dans les réglages du site, ou utilise une photo.' : e.name === 'NotFoundError' ? 'Aucune caméra trouvée. Utilise une photo ou tape l’ISBN.' : 'La caméra ne démarre pas, une autre app l’utilise peut-être. Utilise une photo ou tape l’ISBN.');
   }
 }
 function stopCam() { camRun++; stream?.getTracks().forEach(t => t.stop()); stream = null; $('video').srcObject = null; }
@@ -699,8 +699,8 @@ async function scanLoop(run) {
         const r = pickIsbn(await readCanvas(c, whole)); if (run !== camRun) return;
         if (r?.ok) { if (r.isbn === last) return addIsbn(r.isbn); last = r.isbn; } // two matching reads in a row
         else if (r) camSay(r.why);
-      } catch { camSay('The barcode reader failed to load. Type the ISBN instead.'); return; }
-      if (!hinted && Date.now() - t0 > 12000) { hinted = true; camSay('Struggling? Back off a little, avoid glare, or type the ISBN.'); }
+      } catch { camSay('Le lecteur de codes-barres n’a pas pu se charger. Tape plutôt l’ISBN.'); return; }
+      if (!hinted && Date.now() - t0 > 12000) { hinted = true; camSay('Ça coince ? Recule un peu, évite les reflets, ou tape l’ISBN.'); }
     }
     await new Promise(r => setTimeout(r, 90));
   }
@@ -709,20 +709,20 @@ $('bScan').onclick = () => { open('cam'); startCam(); };
 $('camType').onclick = () => { $('isbn').value = ''; $('isbnMsg').textContent = ''; swap('type'); $('isbn').focus(); };
 $('camPhoto').onclick = () => $('fPhoto').click();
 $('fPhoto').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return; camSay('Reading the photo…');
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return; camSay('Lecture de la photo…');
   try {
     const im = await createImageBitmap(f); let r = null;
     for (const max of [1600, 2800, 900]) { const z = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * z; c.height = im.height * z; c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, c.width, c.height); r = pickIsbn(await readCanvas(c, true)); if (r?.ok) break; }
-    if (r?.ok) addIsbn(r.isbn); else camSay(r?.why || 'No barcode found in that photo. Get closer and keep it sharp, or type the ISBN.');
-  } catch { camSay('That photo could not be read. Type the ISBN instead.'); }
+    if (r?.ok) addIsbn(r.isbn); else camSay(r?.why || 'Aucun code-barres sur cette photo. Rapproche-toi, garde-la nette, ou tape l’ISBN.');
+  } catch { camSay('Photo illisible. Tape plutôt l’ISBN.'); }
 });
 
 // ---------- vault
 const b64 = buf => { const a = new Uint8Array(buf); let s = ''; for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(s); };
 const unb64 = s => { const r = atob(s), a = new Uint8Array(r.length); for (let i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a.buffer; };
 $('bVault').onclick = async () => {
-  $('skip').checked = prefs.skip; $('gkey').value = prefs.gkey; $('backMsg').textContent = ''; $('vStat').textContent = `${books.size} book${books.size === 1 ? '' : 's'} on this phone.`; installHint(); open('vault');
-  try { const e = await navigator.storage.estimate(), p = await navigator.storage.persisted(); $('vStat').textContent += ` ${(e.usage / 1048576).toFixed(1)} MB used. ` + (p ? 'The browser has promised not to clear it on its own.' : 'The browser may clear it if the phone runs out of space.'); } catch {}
+  $('skip').checked = prefs.skip; $('gkey').value = prefs.gkey; $('backMsg').textContent = ''; $('vStat').textContent = `${books.size} livre${books.size > 1 ? 's' : ''} sur ce téléphone.`; installHint(); open('vault');
+  try { const e = await navigator.storage.estimate(), p = await navigator.storage.persisted(); $('vStat').textContent += ` ${(e.usage / 1048576).toFixed(1).replace('.', ',')} Mo utilisés. ` + (p ? 'Le navigateur a promis de ne pas l’effacer de lui-même.' : 'Le navigateur peut l’effacer si le téléphone manque de place.'); } catch {}
 };
 $('skip').onchange = e => { prefs.skip = e.target.checked; savePrefs(); };
 $('gkey').onchange = e => { prefs.gkey = e.target.value.trim(); savePrefs(); };
@@ -731,10 +731,10 @@ $('save').onclick = async () => {
     const covers = await tx(['covers'], 'readonly', t => t.objectStore('covers').getAll()), d = new Date();
     const out = JSON.stringify({ app: 'noctis', version: 1, books: [...books.values()], covers: covers.map(c => ({ id: c.id, type: c.type, data: b64(c.buf) })) });
     const file = new File([out], `noctis-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`, { type: 'application/json' });
-    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); $('backMsg').textContent = 'Backup handed over.'; return; } catch (e) { if (e.name === 'AbortError') return; } }
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); $('backMsg').textContent = 'Sauvegarde transmise.'; return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    $('backMsg').textContent = `${file.name} sent to your downloads.`;
-  } catch { $('backMsg').textContent = 'The backup could not be made.'; }
+    $('backMsg').textContent = `${file.name} envoyé dans tes téléchargements.`;
+  } catch { $('backMsg').textContent = 'La sauvegarde a échoué.'; }
 };
 $('load').onclick = () => $('fBack').click();
 const str = (v, n) => String(v ?? '').slice(0, n);
@@ -748,16 +748,16 @@ function cleanBook(r) { // trust nothing in the file
 }
 $('fBack').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return; const say = t => { $('backMsg').textContent = t; };
-  let j; try { j = JSON.parse(await f.text()); } catch { return say('That file is damaged or is not a backup. Nothing was changed.'); }
-  if (j?.app !== 'noctis' || !Array.isArray(j.books)) return say('That file is not a backup of this library. Nothing was changed.');
+  let j; try { j = JSON.parse(await f.text()); } catch { return say('Fichier abîmé, ou ce n’est pas une sauvegarde. Rien n’a été modifié.'); }
+  if (j?.app !== 'noctis' || !Array.isArray(j.books)) return say('Ce fichier n’est pas une sauvegarde de cette bibliothèque. Rien n’a été modifié.');
   const inn = j.books.map(cleanBook), good = inn.filter(Boolean).filter(b => !books.has(b.id) || books.get(b.id).updated < b.updated), ids = new Set(good.map(b => b.id)), cov = [];
   for (const c of Array.isArray(j.covers) ? j.covers : []) if (c && ids.has(c.id) && /^image\/(jpeg|png|webp)$/.test(c.type)) { try { cov.push({ id: c.id, type: c.type, buf: unb64(c.data) }); } catch {} }
   const has = new Set(cov.map(c => c.id)); for (const b of good) b.cover = has.has(b.id) || !!books.get(b.id)?.cover;
   try { await tx(['books', 'covers'], 'readwrite', t => { good.forEach(b => t.objectStore('books').put(b)); cov.forEach(c => t.objectStore('covers').put(c)); }); }
-  catch { return say('The phone refused to store it, probably for lack of space. Nothing was changed.'); }
+  catch { return say('Le téléphone a refusé de l’enregistrer, sans doute faute de place. Rien n’a été modifié.'); }
   for (const b of good) { books.set(b.id, b); if (urls.has(b.id)) { URL.revokeObjectURL(urls.get(b.id)); urls.delete(b.id); } }
   const bad = inn.length - inn.filter(Boolean).length;
-  say(`${good.length} book${good.length === 1 ? '' : 's'} restored, ${inn.length - bad - good.length} already here and up to date${bad ? `, ${bad} unreadable` : ''}.`); sweep();
+  say(`${good.length} livre${good.length > 1 ? 's restaurés' : ' restauré'}, ${inn.length - bad - good.length} déjà là et à jour${bad ? `, ${bad} illisible${bad > 1 ? 's' : ''}` : ''}.`); sweep();
 });
 
 let ask = null;
@@ -765,14 +765,14 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; inst
 const home = () => matchMedia('(display-mode:standalone)').matches || navigator.standalone;
 function installHint() {
   $('install').hidden = !ask || home();
-  $('installMsg').textContent = home() ? 'Installed. It opens without a connection.' : ask ? '' : !/^https?:$/.test(location.protocol) ? 'Only possible from its https address.' : /iPhone|iPad/.test(navigator.userAgent) ? 'In Safari: Share, then Add to Home Screen.' : 'In the browser menu: Add to Home screen.';
+  $('installMsg').textContent = home() ? 'Installée. Elle s’ouvre sans réseau.' : ask ? '' : !/^https?:$/.test(location.protocol) ? 'Possible uniquement depuis son adresse https.' : /iPhone|iPad/.test(navigator.userAgent) ? 'Dans Safari : Partager, puis Sur l’écran d’accueil.' : 'Dans le menu du navigateur : Ajouter à l’écran d’accueil.';
 }
 $('install').onclick = async () => { const a = ask; ask = null; await a?.prompt(); installHint(); };
 
 // ---------- wake
 (async () => {
   try { db = await openDb(); db.onversionchange = () => db.close(); for (const b of await tx(['books'], 'readonly', t => t.objectStore('books').getAll())) books.set(b.id, b); }
-  catch { $('warn').hidden = false; $('warn').textContent = 'This copy cannot save anything: the browser blocks storage here. Open the app from its https address, outside private browsing.'; }
+  catch { $('warn').hidden = false; $('warn').textContent = 'Cette copie ne peut rien enregistrer : le navigateur bloque le stockage ici. Ouvre l’app depuis son adresse https, hors navigation privée.'; }
   render(); sweep();
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
