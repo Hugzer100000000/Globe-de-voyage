@@ -1,0 +1,31 @@
+# Refreshes the public transport timetables of the "Ca roule" app (caroule/). Touches only caroule/data.
+name: Ca roule timetables
+on:
+  schedule:
+    - cron: '23 2 * * 1,4'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['caroule/build.py', '.github/workflows/caroule-data.yml']
+permissions:
+  contents: write
+  pages: write
+concurrency: caroule-data
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 caroule/build.py caroule/data
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add caroule/data
+          git diff --cached --quiet && exit 0
+          git commit -m "Update timetables (caroule/)"
+          git pull --rebase origin main
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true

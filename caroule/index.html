@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ça roule</title>
+<meta name="description" content="Every tram, metro and bus in Brussels, moving on a map. Works offline.">
+<meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1b1f24" media="(prefers-color-scheme:dark)">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#1b1f24);--panel:light-dark(#fff,#272c33);--ink:light-dark(#1c1d20,#f1efe9);--soft:light-dark(#5b5c61,#b0b3b9);--line:light-dark(#ddd8cc,#3b424b);--live:light-dark(#0b7a3b,#5fdc93);--warn:light-dark(#a83a00,#ffab7a)}
+*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,-apple-system,Roboto,sans-serif;font-variant-numeric:tabular-nums}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button,input{font:inherit;color:inherit;border:0;background:none}button{min-height:44px;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #2f6fed;outline-offset:1px}
+[hidden]{display:none!important}
+#top{position:fixed;z-index:3;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;max-width:560px;margin:auto;pointer-events:none}#top>*{pointer-events:auto}
+#bar{display:flex;gap:8px}
+#box{flex:1;display:flex;background:var(--panel);border-radius:14px;box-shadow:0 1px 6px #0003}
+#q{flex:1;height:50px;padding:0 0 0 16px;font-size:17px;outline:0;border-radius:14px}#q::placeholder{color:var(--soft)}
+#clr{width:48px;font-size:24px}
+#ref{background:var(--ink);color:var(--bg);border-radius:14px;padding:0 15px;font-weight:700;height:50px}#ref:disabled{opacity:.55}
+#chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 0 4px}#chips::-webkit-scrollbar{display:none}
+#chips button{flex:none;background:var(--panel);border-radius:22px;padding:0 14px;font-size:15px;font-weight:600;box-shadow:0 1px 4px #0002;color:var(--soft);text-decoration:line-through}
+#chips button[aria-pressed=true]{color:var(--ink);text-decoration:none}
+#res{background:var(--panel);border-radius:14px;margin-top:8px;max-height:min(52dvh,430px);overflow:auto;box-shadow:0 3px 14px #0004}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:7px 14px;text-align:left;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row span{flex:1}.row small{display:block;color:var(--soft);font-size:14px}.row b{white-space:nowrap}
+i.n{font-style:normal;font-weight:750;min-width:44px;padding:4px 7px;text-align:center;border-radius:5px;font-size:15px;flex:none}
+i.t1{border-radius:15px}i.t3{border-radius:2px}
+#stat{position:fixed;z-index:2;left:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);background:var(--panel);border-radius:14px;padding:9px 14px;box-shadow:0 1px 6px #0003;max-width:calc(100% - 84px);font-size:14px}
+#stat b{display:block;font-size:16px}#stat.live b{color:var(--live)}#stat .w{color:var(--warn);display:block}
+#loc{position:fixed;z-index:2;right:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:52px;height:52px;border-radius:14px;background:var(--panel);box-shadow:0 1px 6px #0003;display:grid;place-items:center}
+#sheet{position:fixed;z-index:4;left:0;right:0;bottom:0;max-width:580px;margin:auto;background:var(--panel);border-radius:18px 18px 0 0;box-shadow:0 -2px 16px #0004;max-height:46dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+#sheet header{display:flex;align-items:center;gap:12px;padding:10px 6px 8px 16px}#sheet h2{flex:1;font-size:20px;line-height:1.2}#sheet h2 small{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+#sheet header button{width:48px;font-size:26px}#body{overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+#body p{padding:12px 16px;color:var(--soft);font-size:15px}
+#boot{position:fixed;inset:0;z-index:9;background:var(--bg);display:grid;place-content:center;text-align:center;padding:30px;gap:10px}#boot h1{font-size:44px;letter-spacing:-.03em}
+#boot button{background:var(--ink);color:var(--bg);border-radius:14px;font-weight:700;padding:0 24px;justify-self:center}
+</style>
+</head>
+<body>
+<canvas id="base" aria-label="Map of Brussels public transport lines"></canvas><canvas id="veh"></canvas>
+<div id="top"><div id="bar"><div id="box"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Line or stop" aria-label="Search a line or a stop"><button id="clr" aria-label="Clear search" hidden>×</button></div><button id="ref">Refresh</button></div>
+<div id="chips"></div><div id="res" hidden></div></div>
+<div id="stat" role="status"></div>
+<button id="loc" aria-label="Show my position"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button>
+<section id="sheet" hidden><header><i class="n" id="shn"></i><h2 id="sht"></h2><button id="shx" aria-label="Close">×</button></header><div id="body"></div></section>
+<div id="boot"><h1>Ça roule</h1><p id="bmsg">Loading the timetables…</p><button id="retry" hidden>Try again</button></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const LON0=4.35,LAT0=50.85,KX=111320*Math.cos(50.85*Math.PI/180),KY=110574,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const LIVE='https://api-management-discovery-production.azure-api.net/api/datasets/stibmivb/rt/VehiclePositions?limit=1000';
+const QUOTA=100,AUTO_MAX=80,AUTO_EVERY=60e3,LIVE_TTL=180e3,DATA='caroule-data';
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+let D=null,R=[],S=[],P=[],F=[],G=[],LINE={},calDays=[],meta=null;
+
+/* ---------- time: always Brussels, wherever the phone is ---------- */
+const TZ=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Brussels',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+const parts=ms=>Object.fromEntries(TZ.formatToParts(ms).map(p=>[p.type,p.value]));
+const ymd=ms=>{const p=parts(ms);return p.year+p.month+p.day;};
+const baseC={};
+/* GTFS counts seconds from "noon minus 12 hours", which stays right on the two clock-change days. */
+function dayBase(d){if(baseC[d])return baseC[d];const u=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6),12),p=parts(u);return baseC[d]=u-(+p.hour-12)*36e5-12*36e5;}
+const addDay=(d,k)=>new Date(Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6)+k)).toISOString().slice(0,10).replace(/-/g,'');
+const hm=ms=>{const p=parts(ms);return p.hour+':'+p.minute;},hms=ms=>hm(ms)+':'+parts(ms).second;
+
+/* ---------- load ---------- */
+function prepare(d){
+ D=d;R=d.routes.map(([n,t,c,l,op],i)=>{const k=op==='STIB'?(t===1?'metro':t===0?'tram':'bus'):op;const col='#'+(c&&c!=='ffffff'?c:{metro:'c1548f',tram:'d08a1c',bus:'3a78b8','De Lijn':'d9b400',TEC:'c8102e'}[k]);
+  const [r,g,b]=[1,3,5].map(j=>parseInt(col.substr(j,2),16));return {i,n,t,l,op,k,col,ink:r*.299+g*.587+b*.114>150?'#111':'#fff',shapes:new Set()};});
+ G=d.shapes.map(a=>{const n=a.length/2,x=new Float32Array(n),y=new Float32Array(n),c=new Float32Array(n);let u=0,v=0;for(let i=0;i<n;i++){u+=a[2*i];v+=a[2*i+1];x[i]=u;y[i]=-v;if(i)c[i]=c[i-1]+Math.hypot(x[i]-x[i-1],y[i]-y[i-1]);}
+  const p=new Path2D();for(let i=0;i<n;i++)i?p.lineTo(x[i],y[i]):p.moveTo(x[i],y[i]);return {x,y,c,p,n};});
+ const groups=new Map();
+ S=d.stops.map(([name,lon,lat,id],i)=>({i,name,id,x:(lon-LON0)*KX,y:-(lat-LAT0)*KY,pats:[],q:plain(name)}));
+ P=d.pats.map(([r,s,h,st,ds],i)=>{const k=G[s].c[G[s].n-1]/(ds[ds.length-1]||1);R[r].shapes.add(s);st.forEach((x,j)=>S[x].pats.push([i,j]));return {i,r,s,h,st,d:ds.map(v=>v*k),profs:[],trips:0};});
+ F=d.profs.map(([p,off,g])=>{let a=0;const o=off.map(v=>a+=v);const f={p,o,dur:o[o.length-1],g:g.map(([s,st])=>{let b=0;return [s,st.map(v=>b+=v)];})};P[p].profs.push(f);f.g.forEach(x=>P[p].trips+=x[1].length);return f;});
+ S.forEach(s=>{s.k=Math.min(3,...s.pats.map(([p])=>({metro:0,tram:1}[R[P[p].r].k]??2)));const key=s.q;let g=groups.get(key);if(!g||g.every(o=>Math.hypot(o.x-s.x,o.y-s.y)>450)){g=[];groups.set(g.length||groups.has(key)?key+'#'+s.i:key,g);}g.push(s);s.g=g;});
+ STOPS=[...groups.values()].map(g=>({name:g[0].name,q:g[0].q,g,k:Math.min(...g.map(s=>s.k)),x:g.reduce((a,s)=>a+s.x,0)/g.length,y:g.reduce((a,s)=>a+s.y,0)/g.length}));
+ S.forEach(s=>s.G=STOPS.find(z=>z.g===s.g));
+ LINE={};R.forEach(r=>{if(r.op==='STIB')(LINE[r.n.toUpperCase()]??=[]).push(r.i);});calDays=Object.keys(d.cal).sort();
+ P.forEach(p=>{if(R[p.r].op==='STIB')p.ids=p.st.map(x=>sid(S[x].id));});
+}
+let STOPS=[];const sid=v=>String(v||'').replace(/\D/g,'').replace(/^0+/,'');
+async function getData(){
+ let c=null,hit=null;try{c=await caches.open(DATA);hit=await c.match('net');}catch(e){}
+ if(hit){try{prepare(await hit.json());meta=JSON.parse(localStorage.getItem('caroule.meta')||'null');return;}catch(e){}}
+ await download(c);
+}
+async function download(c){
+ const m=await(await fetch('data/meta.json?t='+Date.now(),{cache:'no-store'})).json(),r=await fetch('data/net.json?h='+m.hash);if(!r.ok)throw Error('net');
+ const copy=r.clone();prepare(await r.json());meta=m;try{await c?.put('net',copy);localStorage.setItem('caroule.meta',JSON.stringify(m));}catch(e){}
+}
+async function checkUpdate(){try{const m=await(await fetch('data/meta.json?t='+Date.now(),{cache:'no-store'})).json();if(m.hash!==meta?.hash){let c=null;try{c=await caches.open(DATA);}catch(e){}closeSheet();await download(c);live=null;active=[];dirty=true;activate();return true;}}catch(e){}return false;}
+
+/* ---------- where is everything? ---------- */
+const bs=(a,v)=>{let l=0,h=a.length-1;while(l<h){const m=(l+h+1)>>1;a[m]<=v?l=m:h=m-1;}return l;};
+function at(g,d,o){d=clamp(d,0,g.c[g.n-1]);const i=Math.min(bs(g.c,d),g.n-2),L=g.c[i+1]-g.c[i],f=L?(d-g.c[i])/L:0;o.x=g.x[i]+(g.x[i+1]-g.x[i])*f;o.y=g.y[i]+(g.y[i+1]-g.y[i])*f;}
+/* Between two stops: timed minutes from the timetable, distance along the drawn route, with a short dwell and soft braking. */
+function distAt(p,f,t){const i=Math.min(bs(f.o,t),f.o.length-2),T=f.o[i+1]-f.o[i];if(T<=0)return p.d[i+1];const w=Math.min(15,T*.2),u=clamp((t-f.o[i]-w)/(T-w),0,1);return p.d[i]+(p.d[i+1]-p.d[i])*(u*u*(3-2*u)*.6+u*.4);}
+const timeAt=(p,f,d)=>{const i=Math.min(bs(p.d,d),p.d.length-2),L=p.d[i+1]-p.d[i];return f.o[i]+(L?(d-p.d[i])/L:0)*(f.o[i+1]-f.o[i]);};
+let active=[],live=null,liveFail='';
+const liveOn=()=>live&&Date.now()-live.at<LIVE_TTL;
+function activate(){
+ const now=Date.now(),d0=ymd(now),old=new Map(active.map(v=>[v.key,v])),out=[];
+ for(const d of [d0,addDay(d0,-1)]){const sv=new Set(D.cal[d]||[]);if(!sv.size)continue;const t=(now-dayBase(d))/1e3;
+  F.forEach((f,fi)=>{if(t<f.g[0][1][0]&&f.g.length===1)return;for(const [s,st] of f.g){if(!sv.has(s))continue;let j=bs(st,t);if(st[j]>t)continue;for(;j>=0&&t-st[j]<=f.dur;j--){const key=d+'|'+fi+'|'+s+'|'+j;out.push(old.get(key)||{key,p:P[f.p],r:R[P[f.p].r],f,t0:dayBase(d)+st[j]*1e3,x:0,y:0});}}});}
+ active=out;
+}
+/* STIB says: last stop passed + metres since then + terminus. That is placed on the matching route, then moved at timetable pace until the next refresh. */
+function placeLive(json){
+ const out=[];let miss=0;
+ for(const row of json.results||[]){let vs;try{vs=typeof row.vehiclepositions==='string'?JSON.parse(row.vehiclepositions):row.vehiclepositions;}catch(e){continue;}
+  const rs=LINE[String(row.lineid).toUpperCase()]||LINE[String(row.lineid).replace(/^0+/,'')]||[];
+  for(const v of vs||[]){const a=sid(v.pointId),b=sid(v.directionId);let best=null,bs0=-1;
+   for(const p of P)if(rs.includes(p.r)){const i=p.ids.indexOf(a);if(i<0)continue;const e=p.ids.lastIndexOf(b);if(e<i&&e!==-1)continue;const sc=(e===p.ids.length-1?2e6:e>=0?1e6:0)+p.trips;if(e>=0&&sc>bs0){bs0=sc;best=[p,i];}}
+   if(!best){miss++;continue;}const [p,i]=best,f=p.profs.reduce((m,x)=>x.g.reduce((s,g)=>s+g[1].length,0)>m.g.reduce((s,g)=>s+g[1].length,0)?x:m,p.profs[0]);
+   const d=i===p.d.length-1?p.d[i]:clamp(p.d[i]+(+v.distanceFromPoint||0),p.d[i],p.d[i+1]);out.push({p,r:R[p.r],f,d,hold:i===0&&!+v.distanceFromPoint,x:0,y:0});}}
+ const prev=liveOn()?live.v:[];const now=Date.now(),used=new Set();
+ for(const v of out){let m=null,md=700;for(const o of prev)if(o.p===v.p&&!used.has(o)){const q=Math.abs(o.cur-v.d);if(q<md){md=q;m=o;}}if(m){used.add(m);v.from=m.cur;}}
+ live={at:now,v:out,miss};
+}
+function place(now){
+ if(liveOn()){const age=(now-live.at)/1e3;for(const v of live.v){let d=v.hold?v.d:distAt2(v,age);if(v.from!==undefined&&age<1.5){const u=age/1.5;d=v.from+(d-v.from)*u*(2-u);}v.cur=d;at(G[v.p.s],d,v);}}
+ for(const v of active)if(!liveOn()||v.r.op!=='STIB')at(G[v.p.s],distAt(v.p,v.f,clamp((now-v.t0)/1e3,0,v.f.dur)),v);
+}
+function distAt2(v,age){v.ts??=timeAt(v.p,v.f,v.d);const t=Math.min(v.ts+age,v.f.dur),i=Math.min(bs(v.f.o,t),v.f.o.length-2),T=v.f.o[i+1]-v.f.o[i];return Math.max(v.d,v.p.d[i]+(v.p.d[i+1]-v.p.d[i])*(T?clamp((t-v.f.o[i])/T,0,1):1));}
+const shown=()=>{const l=liveOn();return (l?live.v.concat(active.filter(v=>v.r.op!=='STIB')):active).filter(v=>vis(v.r));};
+
+/* ---------- filters, selection, search ---------- */
+let off=new Set();try{off=new Set(JSON.parse(localStorage.getItem('caroule.off')||'[]'));}catch(e){}
+let sel=null,pick=null;   // sel: {line:Set of route ids} or {stop}; pick: tapped vehicle
+const CH=[['metro','Metro'],['tram','Tram'],['bus','Bus'],['De Lijn','De Lijn'],['TEC','TEC']];
+const vis=r=>sel?.line?sel.line.has(r.i):sel?.stop?sel.lines.has(r.i):!off.has(r.k);
+function chips(){$('chips').innerHTML=CH.map(([k,t])=>`<button data-k="${k}" aria-pressed="${!off.has(k)}">${t}</button>`).join('');}
+$('chips').onclick=e=>{const k=e.target.dataset.k;if(!k)return;off.has(k)?off.delete(k):off.add(k);try{localStorage.setItem('caroule.off',JSON.stringify([...off]));}catch(_){}chips();dirty=true;};
+const badge=r=>`<i class="n t${r.t}" style="background:${r.col};color:${r.ink}">${esc(r.n)}</i>`;
+const lineName=r=>r.l||[...new Set(P.filter(p=>p.r===r.i).sort((a,b)=>b.trips-a.trips).slice(0,2).map(p=>p.h))].join(' - ');
+function search(){
+ const raw=$('q').value.trim(),q=plain(raw);$('clr').hidden=!raw;if(!q){$('res').hidden=true;return;}
+ const num=q.replace(/^(line|ligne|lijn|tram|bus|metro) +(?=\S)/,'');
+ const seen=new Set(),L=R.map(r=>({r,s:plain(r.n)===num?0:plain(r.n).startsWith(num)?1:q.length>2&&plain(r.l).includes(q)?3:9})).filter(o=>o.s<9).sort((a,b)=>a.s-b.s||(a.r.op!=='STIB')-(b.r.op!=='STIB')||a.r.n.localeCompare(b.r.n,'en',{numeric:true})).filter(o=>{const k=o.r.op+o.r.n+o.r.l;return !seen.has(k)&&seen.add(k);});
+ const T=q.length<2?[]:STOPS.map(s=>({s,k:s.q===q?0:s.q.startsWith(q)?1:(' '+s.q).includes(' '+q)?2:s.q.includes(q)?3:9})).filter(o=>o.k<9).sort((a,b)=>a.k-b.k||a.s.k-b.s.k||a.s.name.length-b.s.name.length);
+ const ex=L.filter(o=>o.s<2).slice(0,8),ln=L.filter(o=>o.s>=2).slice(0,5);
+ $('res').innerHTML=ex.map(o=>rowL(o.r)).join('')+T.slice(0,12).map(o=>`<button class="row" data-s="${STOPS.indexOf(o.s)}"><span>${esc(o.s.name)}<small>Stop: ${esc(linesAt(o.s).slice(0,9).map(r=>r.n).join(', '))}</small></span></button>`).join('')+ln.map(o=>rowL(o.r)).join('')||'<p style="padding:14px">No line or stop by that name. Try a line number or part of a stop name.</p>';
+ $('res').hidden=false;
+}
+const rowL=r=>`<button class="row" data-l="${r.i}">${badge(r)}<span>${esc(lineName(r))}<small>${r.op} ${r.t===1?'metro':r.t===0?'tram':'bus'}</small></span></button>`;
+const linesAt=z=>{const o=new Map();z.g.forEach(s=>s.pats.forEach(([p])=>{const r=R[P[p].r];o.set(r.op+r.n,r);}));return [...o.values()].sort((a,b)=>a.t-b.t||a.n.localeCompare(b.n,'en',{numeric:true}));};
+$('q').oninput=search;$('q').onfocus=()=>{if($('q').value)search();};$('q').onkeydown=e=>{if(e.key==='Enter')$('res').querySelector('button')?.click();};
+$('clr').onclick=()=>{$('q').value='';search();closeSheet();};
+$('res').onclick=$('body').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)openLine(R[+b.dataset.l]);else if(b.dataset.s)openStop(STOPS[+b.dataset.s]);};
+function closeSheet(){sel=null;pick=null;$('sheet').hidden=true;$('stat').hidden=$('loc').hidden=false;dirty=true;}
+function sheet(){$('res').hidden=true;$('q').blur();$('sheet').hidden=false;$('stat').hidden=$('loc').hidden=true;$('body').scrollTop=0;dirty=true;}
+$('shx').onclick=()=>{$('q').value='';$('clr').hidden=true;closeSheet();};
+function openLine(r,keep){
+ const same=R.filter(o=>o.op===r.op&&o.n===r.n);sel={line:new Set(same.map(o=>o.i)),r};pick=null;$('q').value=r.n;$('clr').hidden=false;
+ $('shn').hidden=false;$('shn').className='n t'+r.t;$('shn').style.cssText=`background:${r.col};color:${r.ink}`;$('shn').textContent=r.n;$('sht').innerHTML=esc(lineName(r))+'<small id="cnt"></small>';sheet();fillLine();
+ if(!keep){let a=1e9,b=1e9,c=-1e9,d=-1e9;same.forEach(o=>o.shapes.forEach(s=>{const g=G[s];for(let i=0;i<g.n;i++){a=Math.min(a,g.x[i]);c=Math.max(c,g.x[i]);b=Math.min(b,g.y[i]);d=Math.max(d,g.y[i]);}}));fit(a,b,c,d);}
+}
+function fillLine(){
+ const main=new Map();P.filter(p=>sel.line.has(p.r)).sort((a,b)=>b.trips-a.trips).forEach(p=>{if(!main.has(p.h))main.set(p.h,p);});
+ $('body').innerHTML=[...main.values()].slice(0,2).map(p=>`<p><b style="color:var(--ink)">To ${esc(p.h)}</b></p>`+p.st.map(i=>`<button class="row" data-s="${STOPS.indexOf(S[i].G)}"><span>${esc(S[i].name)}</span></button>`).join('')).join('');count();
+}
+function count(){if(sel?.line&&$('cnt')){const n=shown().length;$('cnt').textContent=`${sel.r.op}, ${n?n+(n>1?' vehicles':' vehicle')+' on the road':'nothing running right now'}`;}}
+function departures(z){
+ const now=Date.now(),d0=ymd(now),out=[];
+ for(const d of [addDay(d0,-1),d0,addDay(d0,1)]){const sv=new Set(D.cal[d]||[]);if(!sv.size)continue;const b=dayBase(d);for(const s of z.g)for(const [pi,j] of s.pats){const p=P[pi];if(j===p.st.length-1)continue;
+  for(const f of p.profs)for(const [v,st] of f.g){if(!sv.has(v))continue;const t=(now-b)/1e3-f.o[j];let k=bs(st,t);if(st[k]<t)k++;for(;k<st.length&&st[k]-t<=10800;k++)out.push([b+(st[k]+f.o[j])*1e3,p]);}}}
+ const seen=new Set();return out.sort((a,b)=>a[0]-b[0]).filter(([t,p])=>{const k=t+R[p.r].op+R[p.r].n+p.h;return !seen.has(k)&&seen.add(k);}).slice(0,25);
+}
+function openStop(z){sel={stop:z,lines:new Set(z.g.flatMap(s=>s.pats.map(([p])=>P[p].r)))};pick=null;$('q').value=z.name;$('clr').hidden=false;$('shn').hidden=true;$('sht').innerHTML=esc(z.name)+'<small>Next departures, planned times</small>';sheet();fillStop();
+ view.k=Math.max(view.k,.22);view.x=z.x;view.y=z.y+innerHeight*.13/view.k;dirty=true;}
+function fillStop(){const l=departures(sel.stop),now=Date.now();$('body').innerHTML=l.map(([t,p])=>{const m=Math.floor((t-now)/6e4);return `<button class="row" data-l="${p.r}">${badge(R[p.r])}<span>${esc(p.h)}<small>${R[p.r].op}</small></span><b>${m<1?'now':m<60?m+' min':''} <small style="display:inline">${hm(t)}</small></b></button>`;}).join('')||'<p>No departure planned here in the next 3 hours.</p>';}
+function openVeh(v){openLine(v.r,true);pick=v;fillVeh();}
+function fillVeh(){const v=pick,isL=v.d!==undefined;let t=isL?Math.min((v.ts??timeAt(v.p,v.f,v.d))+(v.hold?0:(Date.now()-live.at)/1e3),v.f.dur):(Date.now()-v.t0)/1e3;const j=Math.min(bs(v.f.o,t)+1,v.f.o.length-1);
+ $('sht').innerHTML='To '+esc(v.p.h)+`<small>${isL?'Live position from '+hms(live.at):'Position worked out from the timetable'}</small>`;
+ $('body').innerHTML=v.p.st.slice(j).map((s,n)=>{const w=Date.now()+(v.f.o[j+n]-t)*1e3;return `<button class="row" data-s="${STOPS.indexOf(S[s].G)}"><span>${esc(S[s].name)}</span><b>${isL?'about ':''}${hm(w)}</b></button>`;}).join('');}
+
+/* ---------- refresh ---------- */
+function used(){const d=ymd(Date.now());let u={d,n:0};try{const s=JSON.parse(localStorage.getItem('caroule.used'));if(s?.d===d)u=s;}catch(e){}return u;}
+let busy=false,lastTry=0;
+async function refresh(manual){
+ if(busy)return;const u=used();if(manual?u.n>=QUOTA:u.n>=AUTO_MAX){liveFail=manual?`Daily live limit reached (${QUOTA}). Timetable until midnight.`:liveFail;status();return;}
+ busy=true;lastTry=Date.now();if(manual){$('ref').disabled=true;$('ref').textContent='Refreshing';}
+ try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12e3);try{localStorage.setItem('caroule.used',JSON.stringify({d:u.d,n:u.n+1}));}catch(e){}
+  const r=await fetch(LIVE,{signal:ac.signal,cache:'no-store'});clearTimeout(to);if(!r.ok)throw Error(r.status===429?'STIB asks to slow down. Using the timetable.':'STIB live feed is down. Using the timetable.');
+  const j=await r.json();if(!Array.isArray(j.results))throw Error('STIB live feed is down. Using the timetable.');const pv=pick?.d!==undefined?pick:null;placeLive(j);liveFail='';
+  if(!live.v.length&&live.miss){liveFail='Live vehicles could not be placed. Using the timetable.';live=null;}
+  if(pv){place(Date.now());pick=live?.v.filter(v=>v.p===pv.p).sort((a,b)=>Math.abs(a.d-pv.cur)-Math.abs(b.d-pv.cur))[0]||null;}
+ }catch(e){liveFail=!navigator.onLine?'Offline. Using the timetable.':/STIB/.test(e.message)?e.message:'No answer from the live feed. Using the timetable.';}
+ if(manual)await checkUpdate();busy=false;$('ref').disabled=false;$('ref').textContent='Refresh';status();count();
+}
+$('ref').onclick=()=>refresh(true);
+function status(){
+ const l=liveOn(),n=shown().length,last=calDays[calDays.length-1],out=ymd(Date.now())>last,ends=D.info.filter(i=>i.until<ymd(Date.now())).map(i=>i.op);
+ $('stat').className=l?'live':'';$('stat').innerHTML=`<b>${l?'STIB live, '+hms(live.at):'Timetable, '+hm(Date.now())}</b>${n} on the road${l?`. De Lijn and TEC: timetable`:''}${l&&live.miss?`<br>${live.miss} live vehicle${live.miss>1?'s':''} off the usual route, not shown`:''}${!l&&liveFail?`<span class="w">${esc(liveFail)}</span>`:''}${out?'<span class="w">Timetable expired. Go online and refresh.</span>':ends.length?`<span class="w">Timetable expired: ${esc(ends.join(', '))}</span>`:''}`;
+}
+
+/* ---------- map ---------- */
+const bc=$('base').getContext('2d'),vc=$('veh').getContext('2d');let dpr=1,view={x:0,y:0,k:.045},dirty=true,me=null;
+try{const v=JSON.parse(localStorage.getItem('caroule.view'));if(v&&[v.x,v.y,v.k].every(Number.isFinite))view=v;else view.k=innerWidth/13000;}catch(e){}
+const css=n=>getComputedStyle(document.body).getPropertyValue(n);let dark=false,C={};
+function theme(){dark=matchMedia('(prefers-color-scheme:dark)').matches;C=dark?{bg:'#1b1f24',ink:'#f1efe9',halo:'#1b1f24',stop:'#1b1f24',dim:.13}:{bg:'#f4f1ea',ink:'#1c1d20',halo:'#f4f1ea',stop:'#fff',dim:.12};dirty=true;}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+function size(){dpr=Math.min(devicePixelRatio||1,2);for(const c of [bc,vc]){c.canvas.width=innerWidth*dpr;c.canvas.height=innerHeight*dpr;}dirty=true;}addEventListener('resize',size);
+const sx=x=>(x-view.x)*view.k+innerWidth/2,sy=y=>(y-view.y)*view.k+innerHeight/2;
+function fit(a,b,c,d){const top=130,bot=innerHeight*.46,h=innerHeight-top-bot-20;view.k=clamp(Math.min((innerWidth-50)/Math.max(c-a,300),h/Math.max(d-b,300)),.012,.6);view.x=(a+c)/2;view.y=(b+d)/2+(bot-top)/2/view.k;dirty=true;}
+function drawBase(){
+ dirty=false;const g=bc,k=view.k;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=C.bg;g.fillRect(0,0,innerWidth,innerHeight);
+ g.setTransform(dpr*k,0,0,dpr*k,dpr*(innerWidth/2-view.x*k),dpr*(innerHeight/2-view.y*k));g.lineJoin=g.lineCap='round';
+ const z=clamp(k/.05,.7,2.2),ord=[...R].sort((a,b)=>({3:0,0:1,1:2}[a.t]-{3:0,0:1,1:2}[b.t]));
+ for(const r of ord){const v=vis(r),hi=sel&&v;if(!v&&(!sel||off.has(r.k)))continue;g.globalAlpha=hi?1:sel?C.dim:r.t===3?(dark?.42:.38):.85;g.strokeStyle=r.col;g.lineWidth=(hi?4.5:r.t===1?4:r.t===0?2.4:1.3)*z/k*(sel&&!v?.6:1);for(const s of r.shapes)g.stroke(G[s].p);}
+ g.globalAlpha=1;g.setTransform(dpr,0,0,dpr,0,0);
+ const on=s=>{const x=sx(s.x),y=sy(s.y);return x>-20&&x<innerWidth+20&&y>-20&&y<innerHeight+20;};
+ const show=STOPS.filter(s=>on(s)&&(sel?.stop===s||(sel?s.g.some(o=>o.pats.some(([p])=>vis(R[P[p].r]))):s.g.some(o=>o.pats.some(([p])=>!off.has(R[P[p].r].k))))&&(s.k===0||sel?.line||k>(s.k===1?.07:.12))));
+ const boxes=[];g.font='600 13px system-ui,sans-serif';g.textBaseline='middle';g.lineJoin='round';
+ show.sort((a,b)=>(b===sel?.stop)-(a===sel?.stop)||a.k-b.k);
+ for(const s of show){const x=sx(s.x),y=sy(s.y),r=s===sel?.stop?8:s.k===0?4.5:3;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=C.stop;g.fill();g.lineWidth=s===sel?.stop?4:1.8;g.strokeStyle=C.ink;g.stroke();}
+ for(const s of show){if(!(s===sel?.stop||(s.k===0&&k>.06)||(sel?.line&&k>.03)||k>(s.k===1?.13:.2)))continue;const x=sx(s.x)+10,y=sy(s.y),w=g.measureText(s.name).width,b=[x-2,y-9,x+w+2,y+9];if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);g.strokeStyle=C.halo;g.lineWidth=4;g.strokeText(s.name,x,y);g.fillStyle=C.ink;g.fillText(s.name,x,y);}
+}
+function drawVeh(){
+ const g=vc,k=view.k,big=k>.055||sel?.line;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,innerWidth,innerHeight);g.textAlign='center';g.textBaseline='middle';g.font='700 12px system-ui,sans-serif';
+ const l=shown();for(const v of l){const x=sx(v.x),y=sy(v.y);if(x<-30||x>innerWidth+30||y<-30||y>innerHeight+30)continue;const p=v===pick;
+  if(!big){g.beginPath();g.arc(x,y,v.r.t===3?3:4.2,0,7);g.fillStyle=v.r.col;g.fill();g.lineWidth=1;g.strokeStyle=C.ink;g.stroke();continue;}
+  const w=Math.max(22,8+v.r.n.length*7.6),h=19;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,v.r.t===1?9.5:v.r.t===0?6:2);g.fillStyle=v.r.col;g.fill();g.lineWidth=p?4:1.5;g.strokeStyle=C.ink;g.stroke();g.fillStyle=v.r.ink;g.fillText(v.r.n,x,y+.5);}
+ if(me){g.beginPath();g.arc(sx(me.x),sy(me.y),8,0,7);g.fillStyle='#2f6fed';g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();}
+}
+/* ---------- touch ---------- */
+const pt=new Map();let moved=0,wasL=false;const cv=$('veh');
+cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId);}catch(_){}pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===1)moved=0;$('res').hidden=true;$('q').blur();};
+cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];
+ if(pt.size===1){moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(moved>6){view.x-=(n[0]-o[0])/view.k;view.y-=(n[1]-o[1])/view.k;}}
+ else{moved=99;const q=[...pt].find(([i])=>i!==e.pointerId)[1],a=Math.hypot(o[0]-q[0],o[1]-q[1]),b=Math.hypot(n[0]-q[0],n[1]-q[1]);zoom(b/(a||1),(n[0]+q[0])/2,(n[1]+q[1])/2);view.x-=(n[0]-o[0])/2/view.k;view.y-=(n[1]-o[1])/2/view.k;}
+ pt.set(e.pointerId,n);view.x=clamp(view.x,-16e3,16e3);view.y=clamp(view.y,-16e3,18e3);dirty=true;};
+cv.onpointerup=e=>{pt.delete(e.pointerId);if(!pt.size){if(moved<=6)tap(e.clientX,e.clientY);try{localStorage.setItem('caroule.view',JSON.stringify(view));}catch(_){}}};cv.onpointercancel=e=>pt.delete(e.pointerId);
+cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY);};
+function zoom(f,x,y){const k=clamp(view.k*f,.012,1.2),wx=view.x+(x-innerWidth/2)/view.k,wy=view.y+(y-innerHeight/2)/view.k;view.k=k;view.x=wx-(x-innerWidth/2)/k;view.y=wy-(y-innerHeight/2)/k;dirty=true;}
+function tap(x,y){const near=(l,m)=>{let b=null;for(const o of l){const d=Math.hypot(sx(o.x)-x,sy(o.y)-y);if(d<m){m=d;b=o;}}return b;};
+ const v=near(shown(),24);if(v&&(view.k>.03||sel))return openVeh(v);const s=near(STOPS.filter(s=>s.k===0||view.k>(s.k===1?.07:.12)||sel?.line&&s.g.some(o=>o.pats.some(([p])=>sel.line.has(P[p].r)))),22);if(s)return openStop(s);}
+$('loc').onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{me={x:(p.coords.longitude-LON0)*KX,y:-(p.coords.latitude-LAT0)*KY};if(Math.hypot(me.x,me.y)<2e4){view.x=me.x;view.y=me.y;view.k=Math.max(view.k,.15);dirty=true;}else{$('stat').innerHTML='<b>You are outside Brussels</b>';}},()=>{$('stat').innerHTML='<b>Position not available</b>Allow location for this site to use it.';},{enableHighAccuracy:true,timeout:1e4});};
+
+/* ---------- loop: 30 frames a second is smooth enough and kind to the battery ---------- */
+let lastF=0,lastA=0,lastS=0;
+function frame(t){requestAnimationFrame(frame);if(!D||document.hidden)return;if(dirty)drawBase();else if(t-lastF<32)return;lastF=t;const n=Date.now();
+ if(n-lastA>4e3||n<lastA){lastA=n;activate();}
+ place(n);drawVeh();
+ if(n-lastS>5e3||n<lastS){lastS=n;if($('sheet').hidden)status();else if(sel?.stop)fillStop();else if(pick){if(pick.d===undefined?n<pick.t0+pick.f.dur*1e3:liveOn())fillVeh();else{pick=null;openLine(sel.r,true);}}else count();}
+ if(navigator.onLine&&n-lastTry>AUTO_EVERY)refresh(false);
+}
+addEventListener('online',()=>refresh(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastA=lastS=0;}});
+async function boot(){$('retry').hidden=true;$('bmsg').textContent='Loading the timetables…';try{await getData();}catch(e){$('bmsg').textContent=navigator.onLine?'The timetables could not be loaded. They may still be publishing.':'You need internet once, to save the timetables on this phone.';$('retry').hidden=false;return;}
+ $('boot').hidden=true;activate();chips();status();refresh(false);checkUpdate();}
+$('retry').onclick=boot;theme();size();boot();requestAnimationFrame(frame);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage?.persist?.().catch(()=>{});}catch(e){}
+</script>
+</body>
+</html>
