@@ -30,7 +30,8 @@ button,input{font:inherit;color:inherit;border:0;background:none}button{min-heig
 .row span{flex:1}.row small{display:block;color:var(--soft);font-size:14px}.row b{white-space:nowrap}
 i.n{font-style:normal;font-weight:750;min-width:44px;padding:4px 7px;text-align:center;border-radius:5px;font-size:15px;flex:none}
 i.t1{border-radius:15px}i.t3{border-radius:2px}
-#stat{position:fixed;z-index:2;left:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);background:var(--panel);border-radius:14px;padding:9px 14px;box-shadow:0 1px 6px #0003;max-width:calc(100% - 84px);font-size:14px}
+#stat{position:fixed;z-index:2;left:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);background:var(--panel);border-radius:14px;padding:9px 14px;box-shadow:0 1px 6px #0003;max-width:calc(100% - 84px);font-size:14px;text-align:left}
+dialog{border:0;border-radius:18px;padding:20px;margin:auto;width:min(92vw,420px);background:var(--panel);color:var(--ink)}dialog::backdrop{background:#0008}dialog h2{font-size:21px}dialog p{margin:10px 0;font-size:15px}dialog input{width:100%;height:50px;border:2px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px}dialog div{display:flex;gap:8px;margin-top:14px}dialog div button{flex:1;border-radius:12px;font-weight:700;background:var(--bg)}dialog div .go{background:var(--ink);color:var(--bg)}dialog a{color:inherit}
 #stat b{display:block;font-size:16px}#stat.live b{color:var(--live)}#stat .w{color:var(--warn);display:block}
 #loc{position:fixed;z-index:2;right:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);width:52px;height:52px;border-radius:14px;background:var(--panel);box-shadow:0 1px 6px #0003;display:grid;place-items:center}
 #sheet{position:fixed;z-index:4;left:0;right:0;bottom:0;max-width:580px;margin:auto;background:var(--panel);border-radius:18px 18px 0 0;box-shadow:0 -2px 16px #0004;max-height:46dvh;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
@@ -45,16 +46,19 @@ i.t1{border-radius:15px}i.t3{border-radius:2px}
 <canvas id="base" aria-label="Map of Brussels public transport lines"></canvas><canvas id="veh"></canvas>
 <div id="top"><div id="bar"><div id="box"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Line or stop" aria-label="Search a line or a stop"><button id="clr" aria-label="Clear search" hidden>×</button></div><button id="ref">Refresh</button></div>
 <div id="chips"></div><div id="res" hidden></div></div>
-<div id="stat" role="status"></div>
+<button id="stat" aria-label="Live settings"></button>
 <button id="loc" aria-label="Show my position"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button>
 <section id="sheet" hidden><header><i class="n" id="shn"></i><h2 id="sht"></h2><button id="shx" aria-label="Close">×</button></header><div id="body"></div></section>
+<dialog id="set"><h2>Live settings</h2><p id="use"></p><p>A free key raises the limit. Create one on the <a href="https://api-management-opendata-production.developer.azure-api.net/" target="_blank" rel="noopener">Belgian Mobility portal</a>, under Profile, then paste it here. It stays on this phone.</p><input id="key" type="password" autocomplete="off" placeholder="Paste your key" aria-label="Portal key"><div><button id="kdel">Remove</button><button id="kcl">Close</button><button id="ksv" class="go">Save</button></div><p>Data: STIB-MIVB, De Lijn, LETEC, Open Data<span id="when"></span>, <a href="https://data.belgianmobility.io" target="_blank" rel="noopener">CC BY 4.0</a>, cropped and simplified. Unofficial app.</p></dialog>
 <div id="boot"><h1>Ça roule</h1><p id="bmsg">Loading the timetables…</p><button id="retry" hidden>Try again</button></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const LON0=4.35,LAT0=50.85,KX=111320*Math.cos(50.85*Math.PI/180),KY=110574,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const LIVE='https://api-management-discovery-production.azure-api.net/api/datasets/stibmivb/rt/VehiclePositions?limit=1000';
-const QUOTA=100,AUTO_MAX=80,AUTO_EVERY=60e3,LIVE_TTL=180e3,DATA='caroule-data';
+const KEYED='https://api-management-opendata-production.azure-api.net/api/datasets/stibmivb/rt/VehiclePositions?limit=1000';
+let key='',keyOff=false;try{key=localStorage.getItem('caroule.key')||'';}catch(e){}
+const hasKey=()=>key&&!keyOff,QUOTA=()=>hasKey()?12000:100,AUTO_MAX=()=>hasKey()?11900:80,AUTO_EVERY=()=>hasKey()?20e3:60e3,LIVE_TTL=180e3,DATA='caroule-data';
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 let D=null,R=[],S=[],P=[],F=[],G=[],LINE={},calDays=[],meta=null;
 
@@ -69,6 +73,10 @@ const addDay=(d,k)=>new Date(Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6)+
 const hm=ms=>{const p=parts(ms);return p.hour+':'+p.minute;},hms=ms=>hm(ms)+':'+parts(ms).second;
 
 /* ---------- load ---------- */
+/* Some timetables only give whole minutes, so several stops can share one time. For movement (not for display) they are spread by distance. */
+function spread(o,d){const m=o.slice(),n=o.length-1;for(let i=0;i<n;){let j=i;while(j<n&&o[j+1]===o[i])j++;if(j>i){
+ if(j<n){const L=d[j+1]-d[i]||1;for(let q=i;q<=j;q++)m[q]=o[i]+(o[j+1]-o[i])*(d[q]-d[i])/L;}
+ else if(i){const L=d[j]-d[i-1]||1;for(let q=i;q<=j;q++)m[q]=m[i-1]+(o[j]-m[i-1])*(d[q]-d[i-1])/L;}}i=j+1;}return m;}
 function prepare(d){
  D=d;R=d.routes.map(([n,t,c,l,op],i)=>{const k=op==='STIB'?(t===1?'metro':t===0?'tram':'bus'):op;const col='#'+(c&&c!=='ffffff'?c:{metro:'c1548f',tram:'d08a1c',bus:'3a78b8','De Lijn':'d9b400',TEC:'c8102e'}[k]);
   const [r,g,b]=[1,3,5].map(j=>parseInt(col.substr(j,2),16));return {i,n,t,l,op,k,col,ink:r*.299+g*.587+b*.114>150?'#111':'#fff',shapes:new Set()};});
@@ -77,7 +85,7 @@ function prepare(d){
  const groups=new Map();
  S=d.stops.map(([name,lon,lat,id],i)=>({i,name,id,x:(lon-LON0)*KX,y:-(lat-LAT0)*KY,pats:[],q:plain(name)}));
  P=d.pats.map(([r,s,h,st,ds],i)=>{const k=G[s].c[G[s].n-1]/(ds[ds.length-1]||1);R[r].shapes.add(s);st.forEach((x,j)=>S[x].pats.push([i,j]));return {i,r,s,h,st,d:ds.map(v=>v*k),profs:[],trips:0};});
- F=d.profs.map(([p,off,g])=>{let a=0;const o=off.map(v=>a+=v);const f={p,o,dur:o[o.length-1],g:g.map(([s,st])=>{let b=0;return [s,st.map(v=>b+=v)];})};P[p].profs.push(f);f.g.forEach(x=>P[p].trips+=x[1].length);return f;});
+ F=d.profs.map(([p,off,g])=>{let a=0;const o=off.map(v=>a+=v);const f={p,o,m:spread(o,P[p].d),dur:o[o.length-1],g:g.map(([s,st])=>{let b=0;return [s,st.map(v=>b+=v)];})};P[p].profs.push(f);f.g.forEach(x=>P[p].trips+=x[1].length);return f;});
  S.forEach(s=>{s.k=Math.min(3,...s.pats.map(([p])=>({metro:0,tram:1}[R[P[p].r].k]??2)));const key=s.q;let g=groups.get(key);if(!g||g.every(o=>Math.hypot(o.x-s.x,o.y-s.y)>450)){g=[];groups.set(g.length||groups.has(key)?key+'#'+s.i:key,g);}g.push(s);s.g=g;});
  STOPS=[...groups.values()].map(g=>({name:g[0].name,q:g[0].q,g,k:Math.min(...g.map(s=>s.k)),x:g.reduce((a,s)=>a+s.x,0)/g.length,y:g.reduce((a,s)=>a+s.y,0)/g.length}));
  S.forEach(s=>s.G=STOPS.find(z=>z.g===s.g));
@@ -100,8 +108,8 @@ async function checkUpdate(){try{const m=await(await fetch('data/meta.json?t='+D
 const bs=(a,v)=>{let l=0,h=a.length-1;while(l<h){const m=(l+h+1)>>1;a[m]<=v?l=m:h=m-1;}return l;};
 function at(g,d,o){d=clamp(d,0,g.c[g.n-1]);const i=Math.min(bs(g.c,d),g.n-2),L=g.c[i+1]-g.c[i],f=L?(d-g.c[i])/L:0;o.x=g.x[i]+(g.x[i+1]-g.x[i])*f;o.y=g.y[i]+(g.y[i+1]-g.y[i])*f;}
 /* Between two stops: timed minutes from the timetable, distance along the drawn route, with a short dwell and soft braking. */
-function distAt(p,f,t){const i=Math.min(bs(f.o,t),f.o.length-2),T=f.o[i+1]-f.o[i];if(T<=0)return p.d[i+1];const w=Math.min(15,T*.2),u=clamp((t-f.o[i]-w)/(T-w),0,1);return p.d[i]+(p.d[i+1]-p.d[i])*(u*u*(3-2*u)*.6+u*.4);}
-const timeAt=(p,f,d)=>{const i=Math.min(bs(p.d,d),p.d.length-2),L=p.d[i+1]-p.d[i];return f.o[i]+(L?(d-p.d[i])/L:0)*(f.o[i+1]-f.o[i]);};
+function distAt(p,f,t){const i=Math.min(bs(f.m,t),f.m.length-2),T=f.m[i+1]-f.m[i];if(T<=0)return p.d[i+1];const w=Math.min(15,T*.2),u=clamp((t-f.m[i]-w)/(T-w),0,1);return p.d[i]+(p.d[i+1]-p.d[i])*(u*u*(3-2*u)*.6+u*.4);}
+const timeAt=(p,f,d)=>{const i=Math.min(bs(p.d,d),p.d.length-2),L=p.d[i+1]-p.d[i];return f.m[i]+(L?(d-p.d[i])/L:0)*(f.m[i+1]-f.m[i]);};
 let active=[],live=null,liveFail='';
 const liveOn=()=>live&&Date.now()-live.at<LIVE_TTL;
 function activate(){
@@ -127,7 +135,7 @@ function place(now){
  if(liveOn()){const age=(now-live.at)/1e3;for(const v of live.v){let d=v.hold?v.d:distAt2(v,age);if(v.from!==undefined&&age<1.5){const u=age/1.5;d=v.from+(d-v.from)*u*(2-u);}v.cur=d;at(G[v.p.s],d,v);}}
  for(const v of active)if(!liveOn()||v.r.op!=='STIB')at(G[v.p.s],distAt(v.p,v.f,clamp((now-v.t0)/1e3,0,v.f.dur)),v);
 }
-function distAt2(v,age){v.ts??=timeAt(v.p,v.f,v.d);const t=Math.min(v.ts+age,v.f.dur),i=Math.min(bs(v.f.o,t),v.f.o.length-2),T=v.f.o[i+1]-v.f.o[i];return Math.max(v.d,v.p.d[i]+(v.p.d[i+1]-v.p.d[i])*(T?clamp((t-v.f.o[i])/T,0,1):1));}
+function distAt2(v,age){v.ts??=timeAt(v.p,v.f,v.d);const t=Math.min(v.ts+age,v.f.dur),i=Math.min(bs(v.f.m,t),v.f.m.length-2),T=v.f.m[i+1]-v.f.m[i];return Math.max(v.d,v.p.d[i]+(v.p.d[i+1]-v.p.d[i])*(T?clamp((t-v.f.m[i])/T,0,1):1));}
 const shown=()=>{const l=liveOn();return (l?live.v.concat(active.filter(v=>v.r.op!=='STIB')):active).filter(v=>vis(v.r));};
 
 /* ---------- filters, selection, search ---------- */
@@ -176,18 +184,20 @@ function openStop(z){sel={stop:z,lines:new Set(z.g.flatMap(s=>s.pats.map(([p])=>
  view.k=Math.max(view.k,.22);view.x=z.x;view.y=z.y+innerHeight*.13/view.k;dirty=true;}
 function fillStop(){const l=departures(sel.stop),now=Date.now();$('body').innerHTML=l.map(([t,p])=>{const m=Math.floor((t-now)/6e4);return `<button class="row" data-l="${p.r}">${badge(R[p.r])}<span>${esc(p.h)}<small>${R[p.r].op}</small></span><b>${m<1?'now':m<60?m+' min':''} <small style="display:inline">${hm(t)}</small></b></button>`;}).join('')||'<p>No departure planned here in the next 3 hours.</p>';}
 function openVeh(v){openLine(v.r,true);pick=v;fillVeh();}
-function fillVeh(){const v=pick,isL=v.d!==undefined;let t=isL?Math.min((v.ts??timeAt(v.p,v.f,v.d))+(v.hold?0:(Date.now()-live.at)/1e3),v.f.dur):(Date.now()-v.t0)/1e3;const j=Math.min(bs(v.f.o,t)+1,v.f.o.length-1);
+function fillVeh(){const v=pick,isL=v.d!==undefined;let t=isL?Math.min((v.ts??timeAt(v.p,v.f,v.d))+(v.hold?0:(Date.now()-live.at)/1e3),v.f.dur):(Date.now()-v.t0)/1e3;const j=Math.min(bs(v.f.m,t)+1,v.f.m.length-1),T=isL?v.f.m:v.f.o;
  $('sht').innerHTML='To '+esc(v.p.h)+`<small>${isL?'Live position from '+hms(live.at):'Position worked out from the timetable'}</small>`;
- $('body').innerHTML=v.p.st.slice(j).map((s,n)=>{const w=Date.now()+(v.f.o[j+n]-t)*1e3;return `<button class="row" data-s="${STOPS.indexOf(S[s].G)}"><span>${esc(S[s].name)}</span><b>${isL?'about ':''}${hm(w)}</b></button>`;}).join('');}
+ $('body').innerHTML=v.p.st.slice(j).map((s,n)=>{const w=Date.now()+(T[j+n]-t)*1e3;return `<button class="row" data-s="${STOPS.indexOf(S[s].G)}"><span>${esc(S[s].name)}</span><b>${isL?'about ':''}${hm(w)}</b></button>`;}).join('');}
 
 /* ---------- refresh ---------- */
-function used(){const d=ymd(Date.now());let u={d,n:0};try{const s=JSON.parse(localStorage.getItem('caroule.used'));if(s?.d===d)u=s;}catch(e){}return u;}
+function used(){const d=ymd(Date.now());let u={d,n:0};try{const s=JSON.parse(localStorage.getItem('caroule.used'));if(s?.d===d&&!!s.k===!!hasKey())u=s;}catch(e){}return u;}
 let busy=false,lastTry=0;
 async function refresh(manual){
- if(busy)return;const u=used();if(manual?u.n>=QUOTA:u.n>=AUTO_MAX){liveFail=manual?`Daily live limit reached (${QUOTA}). Timetable until midnight.`:liveFail;status();return;}
+ if(busy)return;const u=used(),k=hasKey();if(manual?u.n>=QUOTA():u.n>=AUTO_MAX()){liveFail=manual?`Daily live limit reached (${QUOTA()}). Timetable until midnight.`:liveFail;status();return;}
  busy=true;lastTry=Date.now();if(manual){$('ref').disabled=true;$('ref').textContent='Refreshing';}
- try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12e3);try{localStorage.setItem('caroule.used',JSON.stringify({d:u.d,n:u.n+1}));}catch(e){}
-  const r=await fetch(LIVE,{signal:ac.signal,cache:'no-store'});clearTimeout(to);if(!r.ok)throw Error(r.status===429?'STIB asks to slow down. Using the timetable.':'STIB live feed is down. Using the timetable.');
+ try{const ac=new AbortController(),to=setTimeout(()=>ac.abort(),12e3);try{localStorage.setItem('caroule.used',JSON.stringify({d:u.d,n:u.n+1,k:!!k}));}catch(e){}
+  let r;try{r=await fetch(k?KEYED:LIVE,{signal:ac.signal,cache:'no-store',headers:k?{'bmc-partner-key':key}:{}});}
+  catch(e){if(!k||!navigator.onLine||ac.signal.aborted)throw e;keyOff='The keyed STIB feed cannot be reached from this app.';r=await fetch(LIVE,{signal:ac.signal,cache:'no-store'});}
+  if(k&&(r.status===401||r.status===403)){keyOff='STIB refused this key.';r=await fetch(LIVE,{signal:ac.signal,cache:'no-store'});}clearTimeout(to);if(!r.ok)throw Error(r.status===429?'STIB asks to slow down. Using the timetable.':'STIB live feed is down. Using the timetable.');
   const j=await r.json();if(!Array.isArray(j.results))throw Error('STIB live feed is down. Using the timetable.');const pv=pick?.d!==undefined?pick:null;placeLive(j);liveFail='';
   if(!live.v.length&&live.miss){liveFail='Live vehicles could not be placed. Using the timetable.';live=null;}
   if(pv){place(Date.now());pick=live?.v.filter(v=>v.p===pv.p).sort((a,b)=>Math.abs(a.d-pv.cur)-Math.abs(b.d-pv.cur))[0]||null;}
@@ -195,9 +205,13 @@ async function refresh(manual){
  if(manual)await checkUpdate();busy=false;$('ref').disabled=false;$('ref').textContent='Refresh';status();count();
 }
 $('ref').onclick=()=>refresh(true);
+$('stat').onclick=()=>{$('use').textContent=`${used().n} of ${QUOTA()} live refreshes used today, one every ${AUTO_EVERY()/1e3} seconds while the app is open.`;$('when').textContent=meta?.built?' – '+meta.built:'';$('key').value='';$('key').placeholder=key?'A key is saved':'Paste your key';$('kdel').hidden=!key;$('set').showModal();};
+$('kcl').onclick=()=>$('set').close();
+const setKey=v=>{key=v;keyOff=false;try{v?localStorage.setItem('caroule.key',v):localStorage.removeItem('caroule.key');}catch(e){}$('set').close();refresh(true);};
+$('ksv').onclick=()=>{const v=$('key').value.trim();if(/^[\x21-\x7e]{8,200}$/.test(v))setKey(v);else $('use').textContent='That does not look like a key. Copy it again from the portal.';};$('kdel').onclick=()=>setKey('');
 function status(){
  const l=liveOn(),n=shown().length,last=calDays[calDays.length-1],out=ymd(Date.now())>last,ends=D.info.filter(i=>i.until<ymd(Date.now())).map(i=>i.op);
- $('stat').className=l?'live':'';$('stat').innerHTML=`<b>${l?'STIB live, '+hms(live.at):'Timetable, '+hm(Date.now())}</b>${n} on the road${l?`. De Lijn and TEC: timetable`:''}${l&&live.miss?`<br>${live.miss} live vehicle${live.miss>1?'s':''} off the usual route, not shown`:''}${!l&&liveFail?`<span class="w">${esc(liveFail)}</span>`:''}${out?'<span class="w">Timetable expired. Go online and refresh.</span>':ends.length?`<span class="w">Timetable expired: ${esc(ends.join(', '))}</span>`:''}`;
+ $('stat').className=l?'live':'';$('stat').innerHTML=`<b>${l?'STIB live, '+hms(live.at):'Timetable, '+hm(Date.now())}</b>${n} on the road${l?`. De Lijn and TEC: timetable`:''}${l&&live.miss?`<br>${live.miss} live vehicle${live.miss>1?'s':''} off the usual route, not shown`:''}${key&&keyOff?`<span class="w">${esc(keyOff)} Using the free limit.</span>`:''}${!l&&liveFail?`<span class="w">${esc(liveFail)}</span>`:''}${out?'<span class="w">Timetable expired. Go online and refresh.</span>':ends.length?`<span class="w">Timetable expired: ${esc(ends.join(', '))}</span>`:''}`;
 }
 
 /* ---------- map ---------- */
@@ -249,7 +263,7 @@ function frame(t){requestAnimationFrame(frame);if(!D||document.hidden)return;if(
  if(n-lastA>4e3||n<lastA){lastA=n;activate();}
  place(n);drawVeh();
  if(n-lastS>5e3||n<lastS){lastS=n;if($('sheet').hidden)status();else if(sel?.stop)fillStop();else if(pick){if(pick.d===undefined?n<pick.t0+pick.f.dur*1e3:liveOn())fillVeh();else{pick=null;openLine(sel.r,true);}}else count();}
- if(navigator.onLine&&n-lastTry>AUTO_EVERY)refresh(false);
+ if(navigator.onLine&&n-lastTry>AUTO_EVERY())refresh(false);
 }
 addEventListener('online',()=>refresh(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastA=lastS=0;}});
 async function boot(){$('retry').hidden=true;$('bmsg').textContent='Loading the timetables…';try{await getData();}catch(e){$('bmsg').textContent=navigator.onLine?'The timetables could not be loaded. They may still be publishing.':'You need internet once, to save the timetables on this phone.';$('retry').hidden=false;return;}

@@ -1,5 +1,5 @@
 // Works offline. Bump VERSION on every release: the new copy is used at the next launch, never mid-trip.
-const VERSION = '1', CACHE = 'caroule-app-' + VERSION;
+const VERSION = '2', CACHE = 'caroule-app-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(async f => {
   const r = await fetch(f + '?v=' + VERSION, { cache: 'reload' });
