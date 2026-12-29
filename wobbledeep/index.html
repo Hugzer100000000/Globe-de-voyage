@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Wobbledeep</title>
+<meta name="description" content="One thumb, one jellyfish, a lot of sea mines.">
+<meta name="theme-color" content="#0d3a4c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#07141c;overflow:hidden;overscroll-behavior:none;touch-action:none;
+ -webkit-user-select:none;user-select:none;font-family:ui-rounded,"Arial Rounded MT Bold","Nunito",system-ui,sans-serif;color:#fff3e2}
+#stage{position:fixed;inset:0;margin:auto;overflow:hidden}
+canvas{display:block;width:100%;height:100%}
+.layer{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;text-align:center;
+ padding:calc(env(safe-area-inset-top) + 16px) 22px calc(env(safe-area-inset-bottom) + 22px)}
+[hidden]{display:none!important}
+#score{font-size:58px;font-weight:900;line-height:1;margin-top:34px;text-shadow:0 3px 0 #0007}
+#glow{display:flex;gap:5px;margin-top:10px}
+#glow i{width:9px;height:9px;border-radius:50%;background:#0005;box-shadow:inset 0 0 0 1.5px #fff6}
+#glow i.on{background:#ffe27a;box-shadow:0 0 8px #ffe27a}
+#banner{position:absolute;top:27%;left:0;right:0;font-size:25px;font-weight:900;opacity:0;transition:opacity .35s;text-shadow:0 2px 0 #0008}
+#banner.on{opacity:1}
+h1{font-size:clamp(40px,13.2vmin,60px);font-weight:900;letter-spacing:-2px;margin-top:15vh;display:flex;text-shadow:0 4px 0 #0006}
+h1 span{animation:w 2.4s ease-in-out infinite;animation-delay:calc(var(--i)*-.17s)}
+@keyframes w{50%{transform:translateY(-9px) rotate(3deg)}}
+@media(prefers-reduced-motion:reduce){h1 span{animation:none}}
+.sub{font-size:17px;line-height:1.4;margin-top:10px;max-width:290px;color:#ffe9cf}
+.push{margin-top:auto}
+.cta{font-size:22px;font-weight:900}
+button{pointer-events:auto;font:inherit;font-weight:800;color:#2b1020;background:#ffb08a;border:0;border-radius:99px;
+ min-height:52px;padding:0 30px;font-size:19px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff}
+button.quiet{background:#0006;color:#fff3e2;font-size:16px;min-height:46px;padding:0 20px}
+#mute{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;min-height:44px;padding:0 15px;font-size:14px;z-index:3}
+#over{justify-content:center;gap:16px;background:#050a12a6}
+#rank{font-size:30px;font-weight:900;line-height:1.1;max-width:300px}
+#quip{font-size:17px;line-height:1.4;max-width:280px;color:#ffe9cf}
+.nums{display:flex;gap:38px;margin:4px 0 8px}
+.nums b{display:block;font-size:50px;line-height:1.05}
+.nums small{font-size:15px;color:#ffe9cf}
+#nb{color:#ffe27a;font-weight:900;font-size:19px}
+#pause{justify-content:center;background:#050a1299;font-size:25px;font-weight:900}
+</style>
+</head>
+<body>
+<div id="stage">
+ <canvas id="c" aria-label="Wobbledeep game. Tap or press space to pulse upward."></canvas>
+ <div class="layer" id="hud" hidden><div id="score">0</div><div id="glow"></div><div id="banner"></div></div>
+ <div class="layer" id="title">
+  <h1 id="logo" aria-label="Wobbledeep"></h1>
+  <p class="sub">Tap to pulse. Don't touch anything.<br>8 glowing krill = one free mistake.</p>
+  <p class="cta push">Tap to dive</p>
+  <p class="sub" id="tbest" style="margin-top:6px"></p>
+  <button class="quiet" id="install" hidden style="margin-top:14px">Install on this phone</button>
+ </div>
+ <div class="layer" id="over" hidden>
+  <div id="rank"></div><p id="quip"></p>
+  <div class="nums"><div><b id="fs">0</b><small>this dive</small></div><div><b id="fb">0</b><small>best</small></div></div>
+  <div id="nb" hidden>New personal best!</div>
+  <button id="again">Dive again</button>
+ </div>
+ <div class="layer" id="pause" hidden>Paused. Tap to resume.</div>
+ <button class="quiet" id="mute"></button>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), cv=$('c'), g=cv.getContext('2d');
+const TAU=Math.PI*2, H=640, FLOOR=604, R=13, GRAV=1250, PULSE=-385, VMAX=470, SPACING=208, PER_ZONE=12, KRILL=8;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const lerp=(a,b,t)=>a+(b-a)*t, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=(a,b)=>a+Math.random()*(b-a);
+
+/* ---------- saved data ---------- */
+let save={best:0,muted:false};
+try{const s=JSON.parse(localStorage.getItem('wobbledeep.v1')); if(s) save={best:Number.isFinite(s.best)?s.best:0,muted:!!s.muted};}catch(e){}
+const store=()=>{try{localStorage.setItem('wobbledeep.v1',JSON.stringify(save));}catch(e){}};
+
+/* ---------- zones ---------- */
+const ZONES=[
+ {name:'Sunny Shallows',top:[38,150,146],bot:[13,72,98],hill:[10,58,80],rock:[122,74,92],rim:[240,164,140],kinds:['coral','rock'],bob:0,dark:0},
+ {name:'The Gloom',top:[52,72,146],bot:[20,26,70],hill:[18,24,62],rock:[74,66,122],rim:[158,150,226],kinds:['rock','mine','coral'],bob:14,dark:.12},
+ {name:'The Nope Zone',top:[74,32,92],bot:[24,11,40],hill:[24,11,38],rock:[92,42,92],rim:[236,128,196],kinds:['mine','rock'],bob:24,dark:.4},
+ {name:'The Basement',top:[74,24,26],bot:[14,6,10],hill:[17,7,11],rock:[84,38,34],rim:[255,142,84],kinds:['mine','rock','coral'],bob:30,dark:.52}];
+const zoneOf=n=>Math.min(ZONES.length-1,Math.floor(n/PER_ZONE));
+const mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t)), rgb=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+
+/* ---------- state ---------- */
+let W=288, scale=1, state='title', S, T=0, shake=0, overAt=0, zt=0;
+let parts=[], snow=[];
+const speedAt=n=>126+Math.min(n,60)*.68, gapAt=n=>178-Math.min(n,60)*.62;
+function reset(){
+ S={x:W*.3,y:H*.44,v:0,score:0,krill:0,shield:false,inv:0,gates:[],made:0,scroll:S?S.scroll:0,squash:0,dead:false,tent:null};
+ zt=0; parts=[]; let x=W+120; while(x<W+SPACING*3){addGate(x);x+=SPACING;}
+}
+function addGate(x){
+ const n=S.made++, z=ZONES[zoneOf(n)], gap=gapAt(n), bob=z.bob, prev=S.gates.length?S.gates[S.gates.length-1].cy:H*.45;
+ const lo=66+gap/2+bob, hi=FLOOR-56-gap/2-bob;
+ const cy=n===0?H*.45:clamp(prev+rnd(-165,165),lo,hi);
+ const pick=()=>z.kinds[Math.floor(Math.random()*z.kinds.length)];
+ let up=pick(); if(up==='coral') up='rock';            // coral does not grow from the ceiling
+ S.gates.push({n,x,cy,gap,bob,ph:rnd(0,TAU),up,dn:pick(),seed:Math.random(),passed:false,
+  krill:Math.random()<.72?{dx:rnd(-8,8)+(Math.random()<.5?SPACING/2:0),dy:rnd(-.24,.24)*gap,got:false}:null});
+}
+const gateY=o=>o.cy+Math.sin(T*1.5+o.ph)*o.bob;
+
+/* Every obstacle is a list of round cones [x1,y1,r1,x2,y2,r2]. The same list is drawn AND collided, so what you see is what kills you. */
+function shapes(kind,side,edge,seed){
+ const d=side, wall=side<0?-40:FLOOR+40, s=(seed-.5)*2;   // d=-1: hangs from above, d=1: rises from below
+ if(kind==='mine') return [[0,wall,4,0,edge+d*24,4],[0,edge+d*24,24,0,edge+d*24.1,24]];
+ if(kind==='coral') return [[0,wall,15,s*3,edge+9,9],[0,edge+76,8,-21,edge+34,7],[-21,edge+34,7,-23,edge+18,7],[0,edge+58,8,20,edge+26,7],[20,edge+26,7,22,edge+11,7]];
+ return [[0,wall,38,s*7,edge+d*13,13]];
+}
+const gateShapes=o=>{const y=gateY(o);return [shapes(o.up,-1,y-o.gap/2,o.seed),shapes(o.dn,1,y+o.gap/2,1-o.seed)];};
+function hitCone(px,py,pr,c,ox){
+ const ax=c[0]+ox,ay=c[1],bx=c[3]+ox-ax,by=c[4]-ay,L=bx*bx+by*by, t=clamp(((px-ax)*bx+(py-ay)*by)/L,0,1);
+ return Math.hypot(px-ax-bx*t,py-ay-by*t)<pr+lerp(c[2],c[5],t);
+}
+
+/* ---------- simulation: exact integration, so it plays the same at 60, 90 or 120 Hz ---------- */
+function pulse(){S.v=PULSE;S.squash=1;sfx('pulse');for(let i=0;i<4;i++)bubble(S.x+rnd(-7,7),S.y+14,rnd(-15,15),rnd(20,70),rnd(1.5,3.5));}
+function bubble(x,y,vx,vy,r,c){if(parts.length<140)parts.push({x,y,vx,vy,r,c,life:1});}
+function hurt(){
+ if(S.inv>0) return;
+ if(S.shield){S.shield=false;S.krill=0;S.inv=1.4;S.v=-300;shake=.5;sfx('pop');for(let i=0;i<20;i++)bubble(S.x,S.y,rnd(-140,140),rnd(-140,140),rnd(2,4),'#ffe27a');hud();return;}
+ S.dead=true;state='dying';overAt=T+.75;shake=1;S.v=-220;sfx('hit');
+ try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}
+ for(let i=0;i<22;i++)bubble(S.x,S.y,rnd(-130,130),rnd(-150,90),rnd(2,5),'#ffb08a');
+}
+function step(dt){
+ T+=dt; S.squash=Math.max(0,S.squash-dt*3.4); shake=Math.max(0,shake-dt*2.6);
+ for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=90*dt;p.life-=dt*1.3;} parts=parts.filter(p=>p.life>0);
+ if(state==='title'){S.scroll+=60*dt;S.y=H*.47+Math.sin(T*2.2)*9;S.v=Math.cos(T*2.2)*20;return;}
+ const v1=Math.min(VMAX,S.v+GRAV*dt); S.y+=(S.v+v1)/2*dt; S.v=v1;
+ if(state==='dying'){S.y=Math.min(S.y,FLOOR-R);if(T>=overAt)finish();return;}
+ const sp=speedAt(S.score); S.scroll+=sp*dt; S.inv=Math.max(0,S.inv-dt);
+ zt+=clamp(zoneOf(S.score)-zt,-dt*.7,dt*.7);
+ if(S.y<R){S.y=R;S.v=Math.max(0,S.v);}
+ for(const o of S.gates){
+  o.x-=sp*dt;
+  if(!o.passed&&o.x<S.x){o.passed=true;S.score++;sfx('pass');hud();if(S.score%PER_ZONE===0&&S.score/PER_ZONE<ZONES.length)announce(ZONES[zoneOf(S.score)].name);}
+  const k=o.krill;
+  if(k&&!k.got&&Math.hypot(o.x+k.dx-S.x,gateY(o)+k.dy-S.y)<R+12){k.got=true;if(!S.shield){S.krill++;if(S.krill>=KRILL){S.shield=true;announce('Shield on');sfx('shield');}else sfx('krill');}else sfx('krill');hud();}
+ }
+ while(S.gates[0].x<-SPACING) S.gates.shift();
+ while(S.gates[S.gates.length-1].x<W+SPACING) addGate(S.gates[S.gates.length-1].x+SPACING);
+ if(S.y>FLOOR-R){S.y=FLOOR-R;if(S.inv>0)S.v=-300;else hurt();if(state!=='play')return;}
+ if(S.inv<=0) for(const o of S.gates) if(Math.abs(o.x-S.x)<70){
+  if(gateShapes(o).some(l=>l.some(c=>hitCone(S.x,S.y,R-1.5,c,o.x)))){hurt();break;}
+ }
+}
+
+/* ---------- sound: synthesised, no files ---------- */
+let ac=null;
+function audio(){if(save.muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});}catch(e){}}
+function tone(f0,f1,d,type,vol,at=0){
+ const t=ac.currentTime+at,o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);
+ a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(vol,t+.012);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d+.02);}
+const SCALE=[0,3,5,7,10];
+function sfx(n){
+ if(save.muted||!ac||ac.state!=='running')return;
+ if(n==='pulse')tone(170,95,.13,'sine',.2);
+ if(n==='pass'){const i=S.score%10;tone(262*2**((SCALE[i%5]+12*(i/5|0))/12),264*2**((SCALE[i%5]+12*(i/5|0))/12),.22,'triangle',.13);}
+ if(n==='krill')tone(900,1500,.08,'sine',.08);
+ if(n==='shield')[392,523,784].forEach((f,i)=>tone(f,f*1.01,.25,'triangle',.12,i*.07));
+ if(n==='pop')tone(620,110,.2,'square',.07);
+ if(n==='hit'){tone(150,38,.4,'sawtooth',.16);tone(80,30,.5,'sine',.28);}
+}
+
+/* ---------- drawing ---------- */
+function cone(c,ox){
+ const x1=c[0]+ox,y1=c[1],r1=c[2],x2=c[3]+ox,y2=c[4],r2=c[5],d=Math.hypot(x2-x1,y2-y1),a=Math.atan2(y2-y1,x2-x1),q=Math.acos(clamp((r1-r2)/d,-1,1));
+ g.moveTo(x1+Math.cos(a+q)*r1,y1+Math.sin(a+q)*r1);g.arc(x1,y1,r1,a+q,a-q+TAU);g.arc(x2,y2,r2,a-q,a+q);g.closePath();
+}
+function drawObstacle(kind,list,o,rock,rim){
+ if(kind==='mine'){
+  const m=list[1],x=o.x+m[0],y=m[1],w=list[0][1];
+  g.strokeStyle=rgb(rim,.75);g.lineWidth=3;g.setLineDash([9,5]);g.beginPath();g.moveTo(x,w);g.lineTo(x,y);g.stroke();g.setLineDash([]);
+  g.fillStyle=rgb(rim);g.beginPath();for(let i=0;i<8;i++){const a=i*TAU/8+.2;g.moveTo(x+Math.cos(a)*27,y+Math.sin(a)*27);g.arc(x+Math.cos(a)*25,y+Math.sin(a)*25,3.4,0,TAU);}g.fill();
+  g.fillStyle=rgb(mix(rock,[10,10,20],.35));g.beginPath();g.arc(x,y,24,0,TAU);g.fill();g.strokeStyle=rgb(rim);g.lineWidth=2.5;g.stroke();
+  g.fillStyle=Math.sin(T*6+o.ph)>0?'#ff5a4d':'#5d1d22';g.beginPath();g.arc(x,y,6,0,TAU);g.fill();return;
+ }
+ const col=kind==='coral'?mix(rim,rock,.25):rock;
+ g.beginPath();list.forEach(c=>cone(c,o.x));g.lineWidth=5;g.lineJoin='round';g.strokeStyle=rgb(kind==='coral'?mix(rock,[0,0,0],.25):rim);g.stroke();g.fillStyle=rgb(col);g.fill();
+ // details stay inside the silhouette
+ const c=list[0];g.fillStyle=rgb(kind==='coral'?[255,240,220]:mix(rock,[0,0,0],.3),kind==='coral'?.55:.6);g.beginPath();
+ for(let i=1;i<7;i++){const t=1-i*.1,x=o.x+lerp(c[0],c[3],t)+Math.sin(i*2.4+o.seed*9)*lerp(c[2],c[5],t)*.45,y=lerp(c[1],c[4],t),r=kind==='coral'?2.2:4.5;g.moveTo(x+r,y);g.arc(x,y,r,0,TAU);}g.fill();
+}
+function drawJelly(){
+ const q=S.squash,rx=17+q*3.5-(1-q)*.5,ry=15-q*4,tilt=S.dead?Math.PI*.82:clamp(S.v/900,-.28,.35);
+ g.save();g.translate(S.x,S.y);g.rotate(tilt);if(S.inv>0&&Math.sin(T*32)>0)g.globalAlpha=.4;
+ // tentacles
+ g.lineCap='round';for(let i=0;i<5;i++){const x=(i-2)*6;g.strokeStyle=i%2?'#ffd9b8':'#f2708a';g.lineWidth=i%2?2:3.2;g.beginPath();g.moveTo(x,3);
+  const l=(i%2?25:19)+q*7,s=Math.sin(T*7+i*1.3)*4;g.bezierCurveTo(x+s,l*.4,x-s-3,l*.7,x+s*.8-4,l+3);g.stroke();}
+ // bell with a frilled hem
+ g.fillStyle='#ff9b7d';g.beginPath();g.moveTo(-rx,4);g.bezierCurveTo(-rx,-ry*1.45,rx,-ry*1.45,rx,4);for(let i=0;i<4;i++){const x=rx-(i+.5)*rx/2;g.quadraticCurveTo(x,10,x-rx/4,4);}g.fill();
+ g.fillStyle='#ffd0b0';g.beginPath();g.ellipse(-6,-6,4.5,2.6,-.6,0,TAU);g.fill();
+ // unimpressed face
+ g.fillStyle='#3a1326';if(S.dead){g.strokeStyle='#3a1326';g.lineWidth=2;g.beginPath();for(const x of[1,10]){g.moveTo(x-2.5,-4.5);g.lineTo(x+2.5,.5);g.moveTo(x+2.5,-4.5);g.lineTo(x-2.5,.5);}g.stroke();}
+ else{g.beginPath();g.arc(1,-2,3,0,Math.PI);g.arc(10,-2,3,0,Math.PI);g.fill();g.fillRect(-3,-3.4,8,1.8);g.fillRect(6.5,-3.4,7.5,1.8);}
+ g.restore();
+ if(S.shield){g.strokeStyle='#ffe27a';g.lineWidth=2.5;g.globalAlpha=.75+Math.sin(T*5)*.2;g.beginPath();g.arc(S.x,S.y+2,25,0,TAU);g.stroke();g.globalAlpha=1;}
+}
+function draw(){
+ const i=Math.floor(zt),A=ZONES[i],B=ZONES[Math.min(i+1,3)],t=zt-i,P=k=>mix(A[k],B[k],t),dark=lerp(A.dark,B.dark,t),rock=P('rock'),rim=P('rim');
+ g.setTransform(scale,0,0,scale,0,0);
+ const sh=calm?0:shake*shake*9;g.translate(rnd(-sh,sh),rnd(-sh,sh));
+ const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,rgb(P('top')));bg.addColorStop(1,rgb(P('bot')));g.fillStyle=bg;g.fillRect(-12,-12,W+24,H+24);
+ const ray=clamp(1-zt,0,1);if(ray>0){g.fillStyle=`rgba(255,244,205,${.075*ray})`;for(let k=0;k<4;k++){const x=W*(k*.33)+Math.sin(T*.3+k)*14;g.beginPath();g.moveTo(x,-12);g.lineTo(x+34,-12);g.lineTo(x-72,H);g.lineTo(x-168,H);g.fill();}}
+ for(const [f,h,a] of [[.16,150,.45],[.34,84,.9]]){g.fillStyle=rgb(P('hill'),a);g.beginPath();g.moveTo(-12,H+12);for(let x=-12;x<=W+18;x+=6){const u=(x+S.scroll*f)*.021;g.lineTo(x,FLOOR-h*(.45+.3*Math.sin(u)+.22*Math.sin(u*2.3+1)));}g.lineTo(W+18,H+12);g.fill();}
+ g.fillStyle='rgba(255,240,215,.35)';for(const p of snow){const x=((p.x-S.scroll*p.f)%(W+10)+W+10)%(W+10)-5,y=(p.y+T*p.s)%H;g.fillRect(x,y,p.r,p.r);}
+ for(const o of S.gates){if(o.x<-60||o.x>W+60)continue;const l=gateShapes(o);drawObstacle(o.up,l[0],o,rock,rim);drawObstacle(o.dn,l[1],o,rock,rim);}
+ // seabed
+ g.fillStyle=rgb(mix(rock,[0,0,0],.35));g.beginPath();g.moveTo(-12,H+12);for(let x=-12;x<=W+18;x+=6)g.lineTo(x,FLOOR+1.5+Math.sin((x+S.scroll)*.09)*1.5);g.lineTo(W+18,H+12);g.fill();
+ if(dark>0){const d=g.createRadialGradient(S.x+30,S.y,70,S.x+30,S.y,330);d.addColorStop(0,'rgba(3,2,8,0)');d.addColorStop(1,`rgba(3,2,8,${dark})`);g.fillStyle=d;g.fillRect(-12,-12,W+24,H+24);}
+ for(const o of S.gates){const k=o.krill;if(!k||k.got)continue;const x=o.x+k.dx,y=gateY(o)+k.dy;g.fillStyle='rgba(255,226,122,.22)';g.beginPath();g.arc(x,y,11+Math.sin(T*5+o.ph)*1.5,0,TAU);g.fill();
+  g.strokeStyle='#ffe27a';g.lineWidth=4;g.lineCap='round';g.beginPath();g.arc(x,y+2,5,Math.PI*1.05,Math.PI*1.95);g.stroke();}
+ for(const p of parts){g.globalAlpha=clamp(p.life,0,1);if(p.c){g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,p.r,0,TAU);g.fill();}else{g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.arc(p.x,p.y,p.r,0,TAU);g.stroke();}}g.globalAlpha=1;
+ drawJelly();
+}
+
+/* ---------- screens ---------- */
+const show=(id,on)=>{$(id).hidden=!on;};
+function hud(){$('score').textContent=S.score;[...$('glow').children].forEach((e,i)=>e.classList.toggle('on',S.shield||i<S.krill));}
+let bt;function announce(s){$('banner').textContent=s;$('banner').classList.add('on');clearTimeout(bt);bt=setTimeout(()=>$('banner').classList.remove('on'),1500);}
+const RANKS=[[0,'Decorative Plankton','You were in the water. Technically.'],[1,'Damp Sock','Something moved. It was mostly you, downward.'],[5,'Intern Shrimp','Shows promise. Mostly shows up.'],[12,'Shift Supervisor Squid','Left the shallows. The paperwork followed.'],
+ [24,'Senior Blob','The mines have started learning your name.'],[36,'Basement Regular','Nobody comes down here on purpose. Except you.'],[60,'Kraken HR Flagged','Several sea creatures have filed complaints.'],[100,'Boss of the Deep','Fine. Respect. Now show someone.']];
+function finish(){
+ state='over';const nb=S.score>save.best;if(nb){save.best=S.score;store();}
+ const r=RANKS.filter(k=>S.score>=k[0]).pop();$('rank').textContent=r[1];$('quip').textContent=r[2];$('fs').textContent=S.score;$('fb').textContent=save.best;
+ show('nb',nb);show('hud',false);show('over',true);readyAt=performance.now()+350;
+}
+let readyAt=0;
+function start(){reset();state='play';show('title',false);show('over',false);show('hud',true);$('banner').classList.remove('on');hud();pulse();}
+function press(){audio();
+ if(state==='paused'){state='play';show('pause',false);last=0;pulse();}
+ else if(state==='play')pulse();
+ else if(state==='title')start();
+ else if(state==='over'&&performance.now()>readyAt)start();}
+$('stage').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();press();});
+$('again').addEventListener('click',press);
+addEventListener('keydown',e=>{if(e.repeat||!['Space','ArrowUp','Enter'].includes(e.code)||e.target.closest('button'))return;e.preventDefault();press();});
+addEventListener('contextmenu',e=>e.preventDefault());
+const muteLabel=()=>{$('mute').textContent=save.muted?'Sound off':'Sound on';$('mute').setAttribute('aria-pressed',save.muted);};
+$('mute').addEventListener('click',()=>{save.muted=!save.muted;store();muteLabel();audio();$('mute').blur();});muteLabel();
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(state==='play'){state='paused';show('pause',true);}if(ac)ac.suspend().catch(()=>{});}else if(ac&&!save.muted)ac.resume().catch(()=>{});});
+[...'Wobbledeep'].forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch;s.style.setProperty('--i',i);$('logo').append(s);});
+for(let i=0;i<KRILL;i++)$('glow').append(document.createElement('i'));
+$('tbest').textContent=save.best?'Your best: '+save.best:'';
+
+/* ---------- size and loop ---------- */
+function resize(){
+ const h=innerHeight,w=Math.min(innerWidth,Math.round(h*.72)),d=Math.min(devicePixelRatio||1,2);$('stage').style.width=w+'px';
+ cv.width=Math.round(w*d);cv.height=Math.round(h*d);scale=cv.height/H;W=w/h*H;if(S)S.x=W*.3;
+ snow=Array.from({length:34},()=>({x:rnd(0,W+10),y:rnd(0,H),f:rnd(.15,.6),s:rnd(4,16),r:rnd(1,2.6)}));
+}
+resize();reset();S.gates.forEach(o=>o.x+=2000);addEventListener('resize',resize);
+let last=0;
+function frame(now){
+ requestAnimationFrame(frame);let dt=last?Math.min((now-last)/1000,.05):0;last=now;
+ if(state!=='paused'&&state!=='over')while(dt>0){const d=Math.min(dt,1/120);step(d);dt-=d;if(state==='over')break;}
+ draw();
+}
+requestAnimationFrame(frame);
+
+/* ---------- install and offline ---------- */
+let ask=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;show('install',true);});
+$('install').addEventListener('click',()=>{if(ask){ask.prompt();ask=null;show('install',false);}});
+addEventListener('appinstalled',()=>show('install',false));
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
