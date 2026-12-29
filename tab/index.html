@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'self'; worker-src 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#1b1115" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-title" content="The Tab">
+<title>The Tab</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1115);--ink:light-dark(#2a1019,#f7e9ee);--mut:light-dark(#6e525c,#bfa3ad);--line:light-dark(#e6d8dd,#45303a);--soft:light-dark(#f8f1f3,#271a20);
+--l1:light-dark(#f3cdd8,#5a2a3b);--l2:light-dark(#d4748f,#a5425f);--l3:light-dark(#8a1c40,#f090ab);--on2:light-dark(#2a1019,#fff);--on3:light-dark(#fff,#2a1019);
+--main:light-dark(#8a1c40,#f090ab);--dry:light-dark(#0b6b8a,#6fcbe6)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}h1{font-size:21px;letter-spacing:-.02em}h2{font-size:18px}.mut{color:var(--mut);font-size:14px}a{color:var(--main)}
+button,input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px}button{cursor:pointer;touch-action:manipulation}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--dry);outline-offset:2px}
+main{max-width:980px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) 16px calc(90px + env(safe-area-inset-bottom));display:grid;gap:26px}
+.hero{display:grid;grid-template-columns:1fr 84px;align-items:center;gap:12px}.hero b.n{font-size:54px;line-height:1;letter-spacing:-.04em}.hero svg{width:84px;height:104px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+#day{background:var(--soft);margin:0 -16px;padding:12px 16px 16px}
+#quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+#quick button{min-height:68px;padding:6px 4px;line-height:1.2;font-weight:600}#quick small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+#zero{width:100%;margin-top:8px;border:2px solid var(--dry);font-weight:600;min-height:50px}#zero[aria-pressed=true]{background:var(--dry);color:var(--bg)}
+#items{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#items button{padding:0 12px;font-size:14px}
+#cust{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:10px}label{font-size:14px;color:var(--mut);display:block}label input,label select{width:100%;display:block;color:var(--ink);font-size:16px;margin-top:2px}
+.go{background:var(--main);color:var(--bg);border-color:var(--main);font-weight:600}
+.wk,#cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.wk{font-size:13px;color:var(--mut);text-align:center;margin-bottom:4px}
+#cal button{aspect-ratio:1;min-height:44px;width:100%;padding:3px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+#cal small{font-size:12px}#cal b{font-size:16px}
+#cal .d0{border:2px solid var(--dry)}#cal .d0 b{color:var(--dry)}.d1{background:var(--l1)!important}.d2{background:var(--l2)!important;color:var(--on2)}.d3{background:var(--l3)!important;color:var(--on3)}
+#cal .sel{outline:3px solid var(--ink);outline-offset:1px}#cal .now small{font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:13px;color:var(--mut)}.key i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line)}
+#bars{position:relative;display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:170px;margin-top:8px}
+#bars button{border:0;background:none;padding:0;border-radius:4px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:170px;font-size:12px;color:var(--mut)}
+#bars button span{position:relative;z-index:1;background:var(--bg);padding:0 2px;line-height:1.25}#bars [aria-pressed=true] span{background:var(--soft)}#bars i{display:block;width:100%;max-width:24px;background:var(--main);border-radius:4px 4px 0 0}#bars .part i{background:repeating-linear-gradient(135deg,var(--main) 0 3px,var(--l1) 3px 6px)}#bars [aria-pressed=true]{color:var(--ink);font-weight:700}#bars [aria-pressed=true]{background:var(--soft)}
+#ref{position:absolute;left:0;right:0;border-top:2px dashed var(--dry);pointer-events:none}#ref span{position:absolute;right:0;top:-20px;font-size:12px;color:var(--dry);background:var(--bg);padding:0 3px}
+details{border-top:1px solid var(--line)}summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:600}details:last-child{border-bottom:1px solid var(--line)}details>div{padding-bottom:16px;display:grid;gap:10px}
+.pre{display:grid;grid-template-columns:1fr 76px 76px;gap:6px;align-items:center}.pre input{width:100%;padding:0 8px}.row{display:flex;flex-wrap:wrap;gap:8px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:420px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;justify-content:space-between;align-items:center;min-height:52px}#toast button{background:none;border-color:currentColor}
+@media(min-width:820px){main{grid-template-columns:1fr 1fr;column-gap:44px;align-items:start}#top{grid-column:1/-1}#day{margin:0;border-radius:16px;padding:16px}#cal button{aspect-ratio:auto;height:54px}}
+@media(prefers-reduced-motion:no-preference){#beer{transition:y .4s,height .4s}}
+</style>
+</head>
+<body>
+<main>
+<div id="top"><h1>The Tab</h1>
+  <div class="hero"><div><p><b class="n" id="wt">0</b> <span class="mut">standard drinks this week</span></p><p id="ws" style="margin-top:6px"></p></div>
+  <svg viewBox="0 0 84 104" role="img" aria-label="Glass filled to this week's total, full at 10"><defs><clipPath id="g"><path d="M12 6h60l-8 92H20z"/></clipPath></defs><rect id="beer" x="0" y="98" width="84" height="0" fill="var(--l2)" clip-path="url(#g)"/><rect id="foam" x="6" y="0" width="72" height="11" rx="5.5" fill="var(--main)" visibility="hidden"/><path d="M12 6h60l-8 92H20z" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><path d="M56 52h9" stroke="var(--ink)" stroke-width="2"/><text x="52" y="56" text-anchor="end" font-size="12" fill="var(--ink)">5</text></svg></div></div>
+<section id="day" aria-labelledby="dn"><div class="bar"><h2 id="dn"></h2><button id="back">Back to today</button></div><p id="dt" class="mut" aria-live="polite"></p>
+  <div id="quick"></div>
+  <form id="cust" hidden><label>Size in cl<input id="ccl" type="number" inputmode="decimal" min="0.5" max="300" step="any"></label><label>Alcohol %<input id="cab" type="number" inputmode="decimal" min="0.1" max="96" step="any"></label><button class="go">Add</button></form>
+  <button id="zero">0, nothing this day</button><div id="items"></div></section>
+<section><div class="bar"><button id="pm" aria-label="Previous month">‹</button><h2 id="mn" aria-live="polite"></h2><button id="nm" aria-label="Next month">›</button></div>
+  <div class="wk" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div id="cal"></div>
+  <div class="key"><span><i style="border:2px solid var(--dry)"></i>0</span><span><i class="d1"></i>up to 2</span><span><i class="d2"></i>up to 4</span><span><i class="d3"></i>over 4</span><span><i></i>not logged</span></div><p id="ms" class="mut" style="margin-top:8px"></p></section>
+<section><h2>Last 12 weeks</h2><div style="padding-top:18px"><div id="bars"></div></div><p id="bd" class="mut" style="margin-top:8px" aria-live="polite"></p></section>
+<section>
+  <details><summary>Edit the drink buttons</summary><div><div class="pre mut"><span>Name</span><span>cl</span><span>%</span></div><div id="pres" style="display:grid;gap:8px"></div><p class="mut">Changes apply to drinks you add from now on. Past days keep their numbers.</p><button id="reset">Restore the default drinks</button></div></details>
+  <details><summary>How drinks are counted</summary><div><p>One standard drink is the alcohol in 25 cl of 5% beer, about 10 g. The app works it out from size and strength, then rounds to one decimal.</p><p>The guide: at most 10 a week, 2 on an ordinary day, never over 4 at once, and not every day. It lowers the risk; it does not remove it. <a href="https://www.sciensano.be/sites/default/files/infographic_al_fr.pdf" rel="noopener noreferrer" target="_blank">Source: Sciensano (PDF, needs a connection)</a></p><label>A new day starts at<select id="cut"></select></label><p class="mut">So a drink at 1 am counts for the evening before.</p></div></details>
+  <details id="data"><summary>Your data</summary><div><p>Everything stays in this browser. Clearing its site data erases your log, so keep a backup.</p><p id="lb" class="mut"></p><div class="row"><button id="exp">Save a backup</button><button id="imp">Restore a backup</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="mut">Restoring replaces the days found in the file and keeps your other days.</p><button id="wipe">Erase everything</button><p id="dm" role="status"></p></div></details>
+</section>
+</main>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),KEY='thetab.v1';
+const DEF=[['Beer',25,5],['Pint',50,5],['Strong beer',33,8],['Wine',10,12],['Spirit',3,40]].map(([n,cl,p])=>({n,cl,p}));
+// one standard drink = 12.5 ml of pure alcohol = 25 cl at 5%
+const units=(cl,p)=>Math.max(.1,Math.round(cl*p/125*10+1e-9)/10);
+const goodD=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(Date.parse(s+'T12:00Z'))&&new Date(s+'T12:00Z').toISOString().slice(0,10)===s;
+const goodV=(cl,p)=>cl>=.5&&cl<=300&&p>=.1&&p<=96;
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const add=(s,n)=>{const d=new Date(s+'T12:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+const mon=s=>add(s,-((new Date(s+'T12:00Z').getUTCDay()+6)%7));
+const fmt=(s,o)=>new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',...o}).format(new Date(s+'T12:00Z'));
+const num=v=>String(Math.round(v*10)/10),pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const fresh=()=>({v:1,days:{},pre:DEF.map(x=>({...x})),cut:5,bk:null});
+function clean(j){const o=fresh();if(!j||typeof j!=='object')return o;
+ for(const k in j.days||{}){if(!goodD(k))continue;const d=j.days[k]||{},l=(Array.isArray(d.d)?d.d:[]).filter(x=>x&&goodV(+x.cl,+x.p)).slice(0,99).map(x=>({n:String(x.n||'Drink').slice(0,20),cl:+x.cl,p:+x.p,u:units(+x.cl,+x.p)}));if(l.length)o.days[k]={d:l};else if(d.z)o.days[k]={z:1}}
+ if(Array.isArray(j.pre)&&j.pre.length===DEF.length&&j.pre.every(x=>x&&goodV(+x.cl,+x.p)))o.pre=j.pre.map((x,i)=>({n:String(x.n||DEF[i].n).slice(0,20),cl:+x.cl,p:+x.p}));
+ if(Number.isInteger(j.cut)&&j.cut>=0&&j.cut<=11)o.cut=j.cut;if(goodD(String(j.bk)))o.bk=j.bk;return o}
+let S=fresh(),okStore=true;
+const load=()=>{try{const t=localStorage.getItem(KEY);S=clean(t?JSON.parse(t):null)}catch{okStore=false}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));okStore=true}catch{okStore=false}if(!okStore)toast('Not saved: this browser is blocking storage.')};
+const today=()=>{const n=new Date();return n.getHours()<S.cut?add(iso(n),-1):iso(n)};
+const tot=k=>{const d=S.days[k];return d?Math.round((d.d||[]).reduce((a,x)=>a+x.u,0)*10)/10:null};
+function span(from,n){const T=today();let t=0,dry=0,log=0,past=0;for(let i=0;i<n;i++){const k=add(from,i);if(k>T)break;const v=tot(k);if(v==null){if(k<T)past++;continue}past++;log++;t+=v;if(!v)dry++}return{t:Math.round(t*10)/10,dry,log,past,miss:past-log}}
+load();let T=today(),sel=T,month=T.slice(0,7),wsel=mon(T),cust=false,tm,undo;
+function toast(m,u){clearTimeout(tm);undo=u;$('toast').hidden=false;$('toast').firstChild.textContent=m;$('toast').lastChild.hidden=!u;tm=setTimeout(()=>$('toast').hidden=true,6000)}
+$('toast').lastChild.onclick=()=>{$('toast').hidden=true;undo?.()};
+function change(k,m,f){const b=S.days[k]?JSON.parse(JSON.stringify(S.days[k])):null;f();save();draw();if(okStore)toast(m,()=>{b?S.days[k]=b:delete S.days[k];save();draw()})}
+function put(n,cl,p){const k=sel;change(k,`${n} added`,()=>{const d=S.days[k]?.d||[];S.days[k]={d:[...d,{n,cl,p,u:units(cl,p)}]}})}
+const short=k=>fmt(k,{weekday:'short',day:'numeric',month:'short'});
+function draw(){
+ const w=span(mon(T),7);$('wt').textContent=num(w.t);
+ $('ws').textContent=`${w.t>10?num(w.t-10)+' over the guide of 10':num(10-w.t)+' under the guide of 10'}. ${pl(w.dry,'day')} with none${w.miss?`, ${w.miss} not logged`:''}.`;
+ const h=Math.min(1,w.t/10)*92;$('beer').setAttribute('y',98-h);$('beer').setAttribute('height',h);$('foam').setAttribute('visibility',w.t>10?'visible':'hidden');
+ const d=S.days[sel],v=tot(sel);$('dn').textContent=(sel===T?'Today, ':sel===add(T,-1)?'Yesterday, ':'')+short(sel);$('back').hidden=sel===T;
+ $('dt').textContent=v==null?'Not logged yet':v?pl(d.d.length,'drink')+', '+num(v)+' standard':'Logged as 0';
+ $('quick').innerHTML=S.pre.map((x,i)=>`<button data-i="${i}">${esc(x.n)}<small>${num(x.cl)} cl, ${num(x.p)}%</small><small>= ${num(units(x.cl,x.p))}</small></button>`).join('')+`<button data-c aria-expanded="${cust}">Other<small>size and %</small></button>`;
+ $('cust').hidden=!cust;$('zero').disabled=v>0;$('zero').setAttribute('aria-pressed',v===0);
+ $('items').innerHTML=(d?.d||[]).map((x,i)=>`<button data-x="${i}" aria-label="Remove ${esc(x.n)}">${esc(x.n)} ${num(x.u)} ✕</button>`).join('');
+ const f=month+'-01',n=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0,12)).getUTCDate(),off=(new Date(f+'T12:00Z').getUTCDay()+6)%7;$('mn').textContent=fmt(f,{month:'long',year:'numeric'});$('nm').disabled=month>=T.slice(0,7);
+ let c='<span></span>'.repeat(off);for(let i=0;i<n;i++){const k=add(f,i),u=tot(k),l=u==null?'':u===0?'d0':u<=2?'d1':u<=4?'d2':'d3';c+=`<button data-k="${k}" class="${l}${k===sel?' sel':''}${k===T?' now':''}"${k>T?' disabled':''}${k===sel?' aria-current="date"':''} aria-label="${fmt(k,{weekday:'long',day:'numeric',month:'long'})}, ${u==null?(k>T?'future':'not logged'):num(u)+' standard drinks'}"><small>${i+1}</small>${u==null?'':`<b>${num(u)}</b>`}</button>`}$('cal').innerHTML=c;
+ const m=span(f,n);$('ms').textContent=m.log?`${num(m.t)} standard drinks, ${pl(m.dry,'day')} with none, ${m.miss} not logged.`:'Nothing logged this month.';
+ const W=Array.from({length:12},(_,i)=>{const k=add(mon(T),(i-11)*7);return{k,...span(k,7)}}),mx=Math.max(12,...W.map(x=>x.t)),H=x=>x/mx*145;
+ if(!W.some(x=>x.k===wsel))wsel=W[11].k;
+ $('bars').innerHTML=W.map(x=>`<button data-w="${x.k}" class="${x.miss?'part':''}" aria-pressed="${x.k===wsel}" aria-label="Week of ${short(x.k)}, ${x.log?num(x.t)+' standard drinks':'not logged'}"><span>${x.log?num(x.t):''}</span><i style="height:${x.t?Math.max(2,H(x.t)):0}px"></i></button>`).join('')+`<div id="ref" style="bottom:${H(10)}px"><span>10</span></div>`;
+ const b=W.find(x=>x.k===wsel);$('bd').textContent=`${short(b.k)} to ${short(add(b.k,6))}: ${b.log?`${num(b.t)} standard drinks, ${pl(b.dry,'day')} with none`:'nothing logged'}${b.miss&&b.log?`. Striped because ${pl(b.miss,'day')} ${b.miss===1?'is':'are'} missing`:''}.`;
+ $('lb').textContent=S.bk?'Last backup: '+short(S.bk)+' '+S.bk.slice(0,4):'No backup saved yet.'}
+function drawPre(){$('pres').innerHTML=S.pre.map((x,i)=>`<div class="pre"><input id="n${i}" value="${esc(x.n)}" maxlength="20" aria-label="Name of drink ${i+1}"><input id="c${i}" type="number" inputmode="decimal" step="any" value="${x.cl}" aria-label="Size of drink ${i+1} in cl"><input id="p${i}" type="number" inputmode="decimal" step="any" value="${x.p}" aria-label="Strength of drink ${i+1} in percent"></div>`).join('')}
+$('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('c'in b.dataset){cust=!cust;draw();if(cust)$('ccl').focus();return}const x=S.pre[b.dataset.i];put(x.n,x.cl,x.p)};
+$('cust').onsubmit=e=>{e.preventDefault();const c=parseFloat($('ccl').value),p=parseFloat($('cab').value);if(!goodV(c,p))return toast('Enter a size of 0.5 to 300 cl and a strength of 0.1 to 96%.');cust=false;$('ccl').value=$('cab').value='';put('Other',c,p)};$('cust').noValidate=true;
+$('zero').onclick=()=>{const k=sel;tot(k)===0?change(k,'Back to not logged',()=>delete S.days[k]):change(k,'Logged as 0',()=>S.days[k]={z:1})};
+$('items').onclick=e=>{const i=e.target.dataset.x,k=sel;if(i==null)return;change(k,'Drink removed',()=>{S.days[k].d.splice(+i,1);if(!S.days[k].d.length)delete S.days[k]})};
+$('cal').onclick=e=>{const b=e.target.closest('button');if(!b)return;sel=b.dataset.k;wsel=mon(sel);draw();const r=$('day').getBoundingClientRect();if(r.top<0||r.top>innerHeight*.6)$('day').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+$('back').onclick=()=>{sel=T;month=T.slice(0,7);wsel=mon(T);draw()};
+const mv=n=>{const d=new Date(Date.UTC(+month.slice(0,4),+month.slice(5)-1+n,1,12));month=d.toISOString().slice(0,7);draw()};$('pm').onclick=()=>mv(-1);$('nm').onclick=()=>mv(1);
+$('bars').onclick=e=>{const b=e.target.closest('button');if(b){wsel=b.dataset.w;draw()}};
+$('pres').onchange=e=>{const i=+e.target.id.slice(1),n=$('n'+i).value.trim(),c=parseFloat($('c'+i).value),p=parseFloat($('p'+i).value);if(!n||!goodV(c,p)){toast('Each drink needs a name, 0.5 to 300 cl and 0.1 to 96%.');drawPre();return}S.pre[i]={n,cl:c,p};save();draw()};
+$('reset').onclick=()=>{S.pre=DEF.map(x=>({...x}));save();drawPre();draw()};
+$('cut').innerHTML=[0,1,2,3,4,5,6,7,8,9,10,11].map(h=>`<option value="${h}">${h?h+' am':'midnight'}</option>`).join('');$('cut').value=S.cut;$('cut').onchange=e=>{S.cut=+e.target.value;save();roll()};
+$('exp').onclick=()=>{S.bk=today();save();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'the-tab',...S},null,1)],{type:'application/json'}));a.download=`the-tab-backup-${iso(new Date())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),9e3);draw()};
+$('imp').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='the-tab')throw 0;const c=clean(j),n=Object.keys(c.days).length;S={...S,days:{...S.days,...c.days},pre:c.pre,cut:c.cut};save();$('cut').value=S.cut;drawPre();roll();$('dm').textContent=`${pl(n,'day')} restored.`}catch{$('dm').textContent='That file is not a backup from The Tab. Nothing changed.'}e.target.value=''};
+let arm;$('wipe').onclick=e=>{const b=e.target;if(!arm){b.textContent='Tap again to erase every day';arm=setTimeout(()=>{arm=0;b.textContent='Erase everything'},4000);return}clearTimeout(arm);arm=0;b.textContent='Erase everything';const o=S;S=fresh();save();$('cut').value=S.cut;drawPre();roll();toast('Everything erased',()=>{S=o;save();$('cut').value=S.cut;drawPre();roll()})};
+function roll(){const o=T;T=today();if(sel===o||sel>T){sel=T;month=T.slice(0,7);wsel=mon(T)}draw()}
+document.addEventListener('visibilitychange',()=>document.hidden||T===today()||roll());setInterval(()=>T!==today()&&roll(),30000);
+addEventListener('storage',e=>{if(e.key===KEY||e.key===null){load();drawPre();roll()}});
+drawPre();draw();if(!okStore)toast('This browser is blocking storage, so nothing will be saved.');
+try{navigator.storage?.persist?.()}catch{}
+if(location.protocol==='https:'||location.hostname==='127.0.0.1'){const l=(r,h)=>document.head.append(Object.assign(document.createElement('link'),{rel:r,href:h}));l('manifest','manifest.webmanifest');l('apple-touch-icon','icon-192.png');navigator.serviceWorker?.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
