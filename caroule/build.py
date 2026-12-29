@@ -103,7 +103,8 @@ def add_feed(net, op, path, days):
         t = r['trip_id']
         if n.get(t, 0) >= 2 and r['stop_id'] in fr:
             v = r.get('departure_time') or r.get('arrival_time')
-            if v and v.strip(): times[t].append((int(r['stop_sequence']), secs(v), r['stop_id']))
+            if v and v.strip(): times[t].append((int(r['stop_sequence']), secs(v), r['stop_id'],
+                (1 if (r.get('pickup_type') or '0').strip() == '1' else 0) + (2 if (r.get('drop_off_type') or '0').strip() == '1' else 0)))
     routes = {r['route_id']: r for r in rows(z, 'routes.txt')}; want = {trips[t].get('shape_id') for t in times} - {None, ''}
     raw = defaultdict(list)
     for r in rows(z, 'shapes.txt'):
@@ -117,7 +118,7 @@ def add_feed(net, op, path, days):
         if len(st) < 2 or any(b[1] < a[1] for a, b in zip(st, st[1:])): continue
         tr = trips[t]; rt = routes.get(tr['route_id'])
         if not rt: continue
-        key = (tr['route_id'], tr.get('shape_id') or '', tuple(s[2] for s in st), tr.get('trip_headsign', ''))
+        key = (tr['route_id'], tr.get('shape_id') or '', tuple(s[2] for s in st), tr.get('trip_headsign', ''), tuple(s[3] for s in st))
         if key not in pats:
             pts = [((fr[s][1] - 4.35) * KX, (fr[s][2] - 50.85) * KY) for s in key[2]]; line = lines.get(key[1]); res = None
             if line and len(line) > 1:
@@ -147,7 +148,7 @@ def add_feed(net, op, path, days):
             for x, y in line: x, y = round(x), round(y); fl += [x - px, y - py]; px, py = x, y
             if fl not in net['shapes'][-60:]: net['shapes'].append(fl); sh = len(net['shapes']) - 1
             else: sh = len(net['shapes']) - 60 + net['shapes'][-60:].index(fl) if len(net['shapes']) > 60 else net['shapes'].index(fl)
-            pats[key] = len(net['pats']); net['pats'].append([ri[tr['route_id']], sh, nice(tr.get('trip_headsign', '')) or fr[key[2][-1]][0], [si[s] for s in key[2]], d])
+            pats[key] = len(net['pats']); net['pats'].append([ri[tr['route_id']], sh, nice(tr.get('trip_headsign', '')) or fr[key[2][-1]][0], [si[s] for s in key[2]], d] + ([list(key[4])] if any(key[4]) else []))   # 1 = no boarding, 2 = no getting off
         ds = svc[tr['service_id']]
         if ds not in net['_svc']: net['_svc'][ds] = len(net['_svc'])
         profs[(pats[key], tuple(s[1] - st[0][1] for s in st))][net['_svc'][ds]].append(st[0][1]); kept += 1

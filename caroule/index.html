@@ -30,6 +30,13 @@ button,input{font:inherit;color:inherit;border:0;background:none}button{min-heig
 .row span{flex:1}.row small{display:block;color:var(--soft);font-size:14px}.row b{white-space:nowrap}
 i.n{font-style:normal;font-weight:750;min-width:44px;padding:4px 7px;text-align:center;border-radius:5px;font-size:15px;flex:none}
 i.t1{border-radius:15px}i.t3{border-radius:2px}
+#chips button.it{background:var(--ink);color:var(--bg);text-decoration:none}
+#plan{background:var(--panel);border-radius:14px;box-shadow:0 1px 6px #0003;padding:8px;display:grid;grid-template-columns:1fr 48px;gap:6px}
+#plan input{width:100%;height:48px;border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px;outline-offset:-2px}#plan button{border-radius:10px;font-weight:700;font-size:22px}
+#plan .w{grid-column:1/-1;display:flex;gap:6px}#plan .w input{flex:1}#plan .w button{background:var(--ink);color:var(--bg);padding:0 16px;font-size:16px}
+.opt{display:block;width:100%;text-align:left;padding:12px 16px;border-bottom:1px solid var(--line)}.opt .a{display:flex;justify-content:space-between;gap:10px;font-size:18px;font-weight:700}.opt .l{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}.opt small{color:var(--soft);font-size:14px;font-weight:400}.opt em{font-style:normal;font-size:13px;font-weight:700;background:var(--live);color:var(--panel);border-radius:6px;padding:2px 7px;margin-left:8px}
+.leg{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}.leg>div{flex:1}.leg p{padding:0!important;color:var(--ink)!important;font-size:16px!important}.leg small{color:var(--soft);font-size:14px}
+.go2{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}.go2 button{flex:1;background:var(--bg);border-radius:10px;font-weight:650}
 #stat{position:fixed;z-index:2;left:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);background:var(--panel);border-radius:14px;padding:9px 14px;box-shadow:0 1px 6px #0003;max-width:calc(100% - 84px);font-size:14px;text-align:left}
 dialog{border:0;border-radius:18px;padding:20px;margin:auto;width:min(92vw,420px);background:var(--panel);color:var(--ink)}dialog::backdrop{background:#0008}dialog h2{font-size:21px}dialog p{margin:10px 0;font-size:15px}dialog input{width:100%;height:50px;border:2px solid var(--line);border-radius:10px;padding:0 12px;font-size:16px}dialog div{display:flex;gap:8px;margin-top:14px}dialog div button{flex:1;border-radius:12px;font-weight:700;background:var(--bg)}dialog div .go{background:var(--ink);color:var(--bg)}dialog a{color:inherit}
 #stat b{display:block;font-size:16px}#stat.live b{color:var(--live)}#stat .w{color:var(--warn);display:block}
@@ -45,6 +52,7 @@ dialog{border:0;border-radius:18px;padding:20px;margin:auto;width:min(92vw,420px
 <body>
 <canvas id="base" aria-label="Map of Brussels public transport lines"></canvas><canvas id="veh"></canvas>
 <div id="top"><div id="bar"><div id="box"><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Line or stop" aria-label="Search a line or a stop"><button id="clr" aria-label="Clear search" hidden>×</button></div><button id="ref">Refresh</button></div>
+<div id="plan" hidden><input id="pf" type="search" autocomplete="off" placeholder="From: stop" aria-label="From"><button id="px" aria-label="Close itinerary">×</button><input id="pt" type="search" autocomplete="off" placeholder="To: stop" aria-label="To"><button id="ps" aria-label="Swap from and to">⇅</button><div class="w"><input id="pw" type="datetime-local" aria-label="Leave at"><button id="pn">Now</button></div></div>
 <div id="chips"></div><div id="res" hidden></div></div>
 <button id="stat" aria-label="Live settings"></button>
 <button id="loc" aria-label="Show my position"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button>
@@ -84,7 +92,7 @@ function prepare(d){
   const p=new Path2D();for(let i=0;i<n;i++)i?p.lineTo(x[i],y[i]):p.moveTo(x[i],y[i]);return {x,y,c,p,n};});
  const groups=new Map();
  S=d.stops.map(([name,lon,lat,id],i)=>({i,name,id,x:(lon-LON0)*KX,y:-(lat-LAT0)*KY,pats:[],q:plain(name)}));
- P=d.pats.map(([r,s,h,st,ds],i)=>{const k=G[s].c[G[s].n-1]/(ds[ds.length-1]||1);R[r].shapes.add(s);st.forEach((x,j)=>S[x].pats.push([i,j]));return {i,r,s,h,st,d:ds.map(v=>v*k),profs:[],trips:0};});
+ P=d.pats.map(([r,s,h,st,ds,fl],i)=>{const k=G[s].c[G[s].n-1]/(ds[ds.length-1]||1);R[r].shapes.add(s);st.forEach((x,j)=>S[x].pats.push([i,j]));return {i,r,s,h,st,d:ds.map(v=>v*k),fl,profs:[],trips:0};});
  F=d.profs.map(([p,off,g])=>{let a=0;const o=off.map(v=>a+=v);const f={p,o,m:spread(o,P[p].d),dur:o[o.length-1],g:g.map(([s,st])=>{let b=0;return [s,st.map(v=>b+=v)];})};P[p].profs.push(f);f.g.forEach(x=>P[p].trips+=x[1].length);return f;});
  S.forEach(s=>{s.k=Math.min(3,...s.pats.map(([p])=>({metro:0,tram:1}[R[P[p].r].k]??2)));const key=s.q;let g=groups.get(key);if(!g||g.every(o=>Math.hypot(o.x-s.x,o.y-s.y)>450)){g=[];groups.set(g.length||groups.has(key)?key+'#'+s.i:key,g);}g.push(s);s.g=g;});
  STOPS=[...groups.values()].map(g=>({name:g[0].name,q:g[0].q,g,k:Math.min(...g.map(s=>s.k)),x:g.reduce((a,s)=>a+s.x,0)/g.length,y:g.reduce((a,s)=>a+s.y,0)/g.length}));
@@ -102,7 +110,7 @@ async function download(c){
  const m=await(await fetch('data/meta.json?t='+Date.now(),{cache:'no-store'})).json(),r=await fetch('data/net.json?h='+m.hash);if(!r.ok)throw Error('net');
  const copy=r.clone();prepare(await r.json());meta=m;try{await c?.put('net',copy);localStorage.setItem('caroule.meta',JSON.stringify(m));}catch(e){}
 }
-async function checkUpdate(){try{const m=await(await fetch('data/meta.json?t='+Date.now(),{cache:'no-store'})).json();if(m.hash!==meta?.hash){let c=null;try{c=await caches.open(DATA);}catch(e){}closeSheet();await download(c);live=null;active=[];dirty=true;activate();return true;}}catch(e){}return false;}
+async function checkUpdate(){try{const m=await(await fetch('data/meta.json?t='+Date.now(),{cache:'no-store'})).json();if(m.hash!==meta?.hash){let c=null;try{c=await caches.open(DATA);}catch(e){}if(plan)closePlan();else closeSheet();await download(c);foot=null;live=null;active=[];dirty=true;activate();return true;}}catch(e){}return false;}
 
 /* ---------- where is everything? ---------- */
 const bs=(a,v)=>{let l=0,h=a.length-1;while(l<h){const m=(l+h+1)>>1;a[m]<=v?l=m:h=m-1;}return l;};
@@ -119,32 +127,36 @@ function activate(){
  active=out;
 }
 /* STIB says: last stop passed + metres since then + terminus. That is placed on the matching route, then moved at timetable pace until the next refresh. */
+const seenAt=new Map();
+/* Lines with a trip between 10 minutes from now and 20 minutes ago. At night STIB keeps listing parked trains: those are not service. */
+function inService(now){const o=new Set(),d0=ymd(now);for(const d of [addDay(d0,-1),d0]){const sv=new Set(D.cal[d]||[]);if(!sv.size)continue;const t=(now-dayBase(d))/1e3;
+ for(const f of F){const r=R[P[f.p].r];if(r.op!=='STIB'||o.has(r.n))continue;for(const [s,st] of f.g){if(!sv.has(s))continue;const j=bs(st,t+600);if(st[j]<=t+600&&t<=st[j]+f.dur+1200){o.add(r.n);break;}}}}return o;}
 function placeLive(json){
- const out=[];let miss=0;
+ const out=[],T=Date.now(),run=inService(T),fresh=new Set();let miss=0,parked=0;
  for(const row of json.results||[]){let vs;try{vs=typeof row.vehiclepositions==='string'?JSON.parse(row.vehiclepositions):row.vehiclepositions;}catch(e){continue;}
   const rs=LINE[String(row.lineid).toUpperCase()]||LINE[String(row.lineid).replace(/^0+/,'')]||[];
-  for(const v of vs||[]){const a=sid(v.pointId),b=sid(v.directionId);let best=null,bs0=-1;
+  for(const v of vs||[]){if(rs.length&&!rs.some(i=>run.has(R[i].n))){parked++;continue;}const id=[row.lineid,v.directionId,v.pointId,v.distanceFromPoint].join('|');fresh.add(id);if(!seenAt.has(id))seenAt.set(id,T);const still=T-seenAt.get(id)>150e3;const a=sid(v.pointId),b=sid(v.directionId);let best=null,bs0=-1;
    for(const p of P)if(rs.includes(p.r)){const i=p.ids.indexOf(a);if(i<0)continue;const e=p.ids.lastIndexOf(b);if(e<i&&e!==-1)continue;const sc=(e===p.ids.length-1?2e6:e>=0?1e6:0)+p.trips;if(e>=0&&sc>bs0){bs0=sc;best=[p,i];}}
    if(!best){miss++;continue;}const [p,i]=best,f=p.profs.reduce((m,x)=>x.g.reduce((s,g)=>s+g[1].length,0)>m.g.reduce((s,g)=>s+g[1].length,0)?x:m,p.profs[0]);
-   const d=i===p.d.length-1?p.d[i]:clamp(p.d[i]+(+v.distanceFromPoint||0),p.d[i],p.d[i+1]);out.push({p,r:R[p.r],f,d,hold:i===0&&!+v.distanceFromPoint,x:0,y:0});}}
+   const d=i===p.d.length-1?p.d[i]:clamp(p.d[i]+(+v.distanceFromPoint||0),p.d[i],p.d[i+1]);out.push({p,r:R[p.r],f,d,still,hold:still||i===0&&!+v.distanceFromPoint,x:0,y:0});}}
  const prev=liveOn()?live.v:[];const now=Date.now(),used=new Set();
  for(const v of out){let m=null,md=700;for(const o of prev)if(o.p===v.p&&!used.has(o)){const q=Math.abs(o.cur-v.d);if(q<md){md=q;m=o;}}if(m){used.add(m);v.from=m.cur;}}
- live={at:now,v:out,miss};
+ for(const k of seenAt.keys())if(!fresh.has(k))seenAt.delete(k);live={at:now,v:out,miss,parked};
 }
 function place(now){
  if(liveOn()){const age=(now-live.at)/1e3;for(const v of live.v){let d=v.hold?v.d:distAt2(v,age);if(v.from!==undefined&&age<1.5){const u=age/1.5;d=v.from+(d-v.from)*u*(2-u);}v.cur=d;at(G[v.p.s],d,v);}}
  for(const v of active)if(!liveOn()||v.r.op!=='STIB')at(G[v.p.s],distAt(v.p,v.f,clamp((now-v.t0)/1e3,0,v.f.dur)),v);
 }
-function distAt2(v,age){v.ts??=timeAt(v.p,v.f,v.d);const t=Math.min(v.ts+age,v.f.dur),i=Math.min(bs(v.f.m,t),v.f.m.length-2),T=v.f.m[i+1]-v.f.m[i];return Math.max(v.d,v.p.d[i]+(v.p.d[i+1]-v.p.d[i])*(T?clamp((t-v.f.m[i])/T,0,1):1));}
+function distAt2(v,age){v.ts??=timeAt(v.p,v.f,v.d);const t=Math.min(v.ts+Math.min(age,90),v.f.dur),i=Math.min(bs(v.f.m,t),v.f.m.length-2),T=v.f.m[i+1]-v.f.m[i];return Math.max(v.d,v.p.d[i]+(v.p.d[i+1]-v.p.d[i])*(T?clamp((t-v.f.m[i])/T,0,1):1));}
 const shown=()=>{const l=liveOn();return (l?live.v.concat(active.filter(v=>v.r.op!=='STIB')):active).filter(v=>vis(v.r));};
 
 /* ---------- filters, selection, search ---------- */
 let off=new Set();try{off=new Set(JSON.parse(localStorage.getItem('caroule.off')||'[]'));}catch(e){}
 let sel=null,pick=null;   // sel: {line:Set of route ids} or {stop}; pick: tapped vehicle
 const CH=[['metro','Metro'],['tram','Tram'],['bus','Bus'],['De Lijn','De Lijn'],['TEC','TEC']];
-const vis=r=>sel?.line?sel.line.has(r.i):sel?.stop?sel.lines.has(r.i):!off.has(r.k);
-function chips(){$('chips').innerHTML=CH.map(([k,t])=>`<button data-k="${k}" aria-pressed="${!off.has(k)}">${t}</button>`).join('');}
-$('chips').onclick=e=>{const k=e.target.dataset.k;if(!k)return;off.has(k)?off.delete(k):off.add(k);try{localStorage.setItem('caroule.off',JSON.stringify([...off]));}catch(_){}chips();dirty=true;};
+const vis=r=>sel?.trip?sel.lines.has(r.i):sel?.line?sel.line.has(r.i):sel?.stop?sel.lines.has(r.i):!off.has(r.k);
+function chips(){$('chips').innerHTML='<button class="it" data-it="1" aria-pressed="true">Itinerary</button>'+CH.map(([k,t])=>`<button data-k="${k}" aria-pressed="${!off.has(k)}">${t}</button>`).join('');}
+$('chips').onclick=e=>{if(e.target.dataset.it)return openPlan();const k=e.target.dataset.k;if(!k)return;off.has(k)?off.delete(k):off.add(k);try{localStorage.setItem('caroule.off',JSON.stringify([...off]));}catch(_){}chips();dirty=true;};
 const badge=r=>`<i class="n t${r.t}" style="background:${r.col};color:${r.ink}">${esc(r.n)}</i>`;
 const lineName=r=>r.l||[...new Set(P.filter(p=>p.r===r.i).sort((a,b)=>b.trips-a.trips).slice(0,2).map(p=>p.h))].join(' - ');
 function search(){
@@ -160,10 +172,10 @@ const rowL=r=>`<button class="row" data-l="${r.i}">${badge(r)}<span>${esc(lineNa
 const linesAt=z=>{const o=new Map();z.g.forEach(s=>s.pats.forEach(([p])=>{const r=R[P[p].r];o.set(r.op+r.n,r);}));return [...o.values()].sort((a,b)=>a.t-b.t||a.n.localeCompare(b.n,'en',{numeric:true}));};
 $('q').oninput=search;$('q').onfocus=()=>{if($('q').value)search();};$('q').onkeydown=e=>{if(e.key==='Enter')$('res').querySelector('button')?.click();};
 $('clr').onclick=()=>{$('q').value='';search();closeSheet();};
-$('res').onclick=$('body').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.l)openLine(R[+b.dataset.l]);else if(b.dataset.s)openStop(STOPS[+b.dataset.s]);};
-function closeSheet(){sel=null;pick=null;$('sheet').hidden=true;$('stat').hidden=$('loc').hidden=false;dirty=true;}
+$('res').onclick=$('body').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.o)return openTrip(+b.dataset.o);if(b.dataset.back)return showOptions();if(b.dataset.dir){const z=sel.stop;openPlan();return setEnd(b.dataset.dir,z);}if(plan&&b.dataset.s&&b.closest('#res'))return setEnd(plan.act,b.dataset.s==='me'?'me':STOPS[+b.dataset.s]);if(b.dataset.l)openLine(R[+b.dataset.l]);else if(b.dataset.s)openStop(STOPS[+b.dataset.s]);};
+function closeSheet(){if(plan&&sel?.trip){showOptions();return;}sel=null;pick=null;$('sheet').hidden=true;$('stat').hidden=$('loc').hidden=false;dirty=true;}
 function sheet(){$('res').hidden=true;$('q').blur();$('sheet').hidden=false;$('stat').hidden=$('loc').hidden=true;$('body').scrollTop=0;dirty=true;}
-$('shx').onclick=()=>{$('q').value='';$('clr').hidden=true;closeSheet();};
+$('shx').onclick=()=>{if(plan){if(!sel?.trip){closePlan();return;}showOptions();return;}$('q').value='';$('clr').hidden=true;closeSheet();};
 function openLine(r,keep){
  const same=R.filter(o=>o.op===r.op&&o.n===r.n);sel={line:new Set(same.map(o=>o.i)),r};pick=null;$('q').value=r.n;$('clr').hidden=false;
  $('shn').hidden=false;$('shn').className='n t'+r.t;$('shn').style.cssText=`background:${r.col};color:${r.ink}`;$('shn').textContent=r.n;$('sht').innerHTML=esc(lineName(r))+'<small id="cnt"></small>';sheet();fillLine();
@@ -176,17 +188,87 @@ function fillLine(){
 function count(){if(sel?.line&&$('cnt')){const n=shown().length;$('cnt').textContent=`${sel.r.op}, ${n?n+(n>1?' vehicles':' vehicle')+' on the road':'nothing running right now'}`;}}
 function departures(z){
  const now=Date.now(),d0=ymd(now),out=[];
- for(const d of [addDay(d0,-1),d0,addDay(d0,1)]){const sv=new Set(D.cal[d]||[]);if(!sv.size)continue;const b=dayBase(d);for(const s of z.g)for(const [pi,j] of s.pats){const p=P[pi];if(j===p.st.length-1)continue;
+ for(const d of [addDay(d0,-1),d0,addDay(d0,1)]){const sv=new Set(D.cal[d]||[]);if(!sv.size)continue;const b=dayBase(d);for(const s of z.g)for(const [pi,j] of s.pats){const p=P[pi];if(j===p.st.length-1||p.fl?.[j]&1)continue;
   for(const f of p.profs)for(const [v,st] of f.g){if(!sv.has(v))continue;const t=(now-b)/1e3-f.o[j];let k=bs(st,t);if(st[k]<t)k++;for(;k<st.length&&st[k]-t<=10800;k++)out.push([b+(st[k]+f.o[j])*1e3,p]);}}}
  const seen=new Set();return out.sort((a,b)=>a[0]-b[0]).filter(([t,p])=>{const k=t+R[p.r].op+R[p.r].n+p.h;return !seen.has(k)&&seen.add(k);}).slice(0,25);
 }
 function openStop(z){sel={stop:z,lines:new Set(z.g.flatMap(s=>s.pats.map(([p])=>P[p].r)))};pick=null;$('q').value=z.name;$('clr').hidden=false;$('shn').hidden=true;$('sht').innerHTML=esc(z.name)+'<small>Next departures, planned times</small>';sheet();fillStop();
  view.k=Math.max(view.k,.22);view.x=z.x;view.y=z.y+innerHeight*.13/view.k;dirty=true;}
-function fillStop(){const l=departures(sel.stop),now=Date.now();$('body').innerHTML=l.map(([t,p])=>{const m=Math.floor((t-now)/6e4);return `<button class="row" data-l="${p.r}">${badge(R[p.r])}<span>${esc(p.h)}<small>${R[p.r].op}</small></span><b>${m<1?'now':m<60?m+' min':''} <small style="display:inline">${hm(t)}</small></b></button>`;}).join('')||'<p>No departure planned here in the next 3 hours.</p>';}
+function fillStop(){const l=departures(sel.stop),now=Date.now();$('body').innerHTML='<div class="go2"><button data-dir="f">From here</button><button data-dir="t">To here</button></div>'+(l.map(([t,p])=>{const m=Math.floor((t-now)/6e4);return `<button class="row" data-l="${p.r}">${badge(R[p.r])}<span>${esc(p.h)}<small>${R[p.r].op}</small></span><b>${m<1?'now':m<60?m+' min':''} <small style="display:inline">${hm(t)}</small></b></button>`;}).join('')||'<p>No departure planned here in the next 3 hours.</p>');}
 function openVeh(v){openLine(v.r,true);pick=v;fillVeh();}
 function fillVeh(){const v=pick,isL=v.d!==undefined;let t=isL?Math.min((v.ts??timeAt(v.p,v.f,v.d))+(v.hold?0:(Date.now()-live.at)/1e3),v.f.dur):(Date.now()-v.t0)/1e3;const j=Math.min(bs(v.f.m,t)+1,v.f.m.length-1),T=isL?v.f.m:v.f.o;
- $('sht').innerHTML='To '+esc(v.p.h)+`<small>${isL?'Live position from '+hms(live.at):'Position worked out from the timetable'}</small>`;
+ $('sht').innerHTML='To '+esc(v.p.h)+`<small>${isL?(v.still?'Live: has not moved for a few minutes':'Live position from '+hms(live.at)):'Position worked out from the timetable'}</small>`;
  $('body').innerHTML=v.p.st.slice(j).map((s,n)=>{const w=Date.now()+(T[j+n]-t)*1e3;return `<button class="row" data-s="${STOPS.indexOf(S[s].G)}"><span>${esc(S[s].name)}</span><b>${isL?'about ':''}${hm(w)}</b></button>`;}).join('');}
+
+/* ---------- itinerary: round-based search on the full timetable (one more vehicle per round) ---------- */
+const WALK=1.15,DETOUR=1.3,NEAR=500,RIDES=5;   // walking 1.15 m/s on a path 30% longer than the straight line
+let foot=null;
+function footpaths(){if(foot)return foot;const C=NEAR,cell=new Map(),key=(a,b)=>a+','+b;S.forEach(s=>{const k=key(Math.floor(s.x/C),Math.floor(s.y/C));(cell.get(k)||cell.set(k,[]).get(k)).push(s);});
+ return foot=S.map(s=>{const o=[],cx=Math.floor(s.x/C),cy=Math.floor(s.y/C);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)for(const q of cell.get(key(cx+a,cy+b))||[]){if(q===s)continue;const d=Math.hypot(q.x-s.x,q.y-s.y);if(d<=NEAR)o.push([q.i,Math.max(20,Math.round(d*DETOUR/WALK))]);}return o;});}
+const buffer=s=>s.k===0?120:60;   // time to change: 2 minutes in metro stations, 1 minute elsewhere
+function tripsFor(ms){const d0=ymd(ms),g=P.map(()=>[]);for(const d of [addDay(d0,-1),d0,addDay(d0,1)]){const sv=new Set(D.cal[d]||[]);if(!sv.size)continue;const b=dayBase(d)/1e3;for(const f of F)for(const [v,st] of f.g)if(sv.has(v))g[f.p].push({o:f.o,st,b});}return g;}
+function nextTrip(gs,j,t){let best=Infinity,r=null;for(const g of gs){const x=t-g.b-g.o[j];let k=bs(g.st,x);if(g.st[k]<x)k++;if(k<g.st.length){const c=g.b+g.st[k]+g.o[j];if(c<best||(c===best&&r&&g.o[g.o.length-1]+g.st[k]+g.b<r.s+r.o[r.o.length-1])){best=c;r={o:g.o,s:g.b+g.st[k]};}}}return r;}
+/* starts and ends: [stop index, walking seconds]. t in seconds. Returns the earliest arrival for 1, 2, 3... vehicles. */
+function raptor(starts,ends,t,gs,use,max=RIDES){
+ const N=S.length,FP=footpaths(),best=new Float64Array(N).fill(Infinity),bestR=new Float64Array(N).fill(Infinity),par=[],end=new Map(ends);let prev=new Float64Array(N).fill(Infinity),ready=new Float64Array(N).fill(Infinity),mark=new Set(),goal=t+4*3600;const out=[];
+ par[0]=new Map();for(const [s,w] of starts){prev[s]=ready[s]=best[s]=t+w;par[0].set(s,{w});mark.add(s);}
+ for(let k=1;k<=max&&mark.size;k++){
+  const Q=new Map();for(const s of mark)for(const [p,j] of S[s].pats){if(!use(R[P[p].r]))continue;const q=Q.get(p);if(q===undefined||j<q)Q.set(p,j);}
+  const arr=new Float64Array(N).fill(Infinity),pr=new Map(),ridden=new Map(),byRide=new Map();par[k]=pr;
+  for(const [pi,j0] of Q){const p=P[pi];for(const g1 of gs[pi]){const g=[g1];if(g1.b+g1.st[g1.st.length-1]+g1.o[g1.o.length-1]<t||g1.b+g1.st[0]>goal)continue;let T=null,on=0;   // each timing pattern on its own: a later bus can overtake a slower one
+   for(let j=j0;j<p.st.length;j++){const s=p.st[j];
+    if(T&&!(p.fl?.[j]&2)){const a=T.s+T.o[j];if(a<bestR[s]&&a<goal){bestR[s]=a;byRide.set(s,{p:pi,i:on,j,T});ridden.set(s,a);const w=end.get(s);if(w!==undefined&&a+w<goal)goal=a+w;}}
+    if(ready[s]<Infinity&&j<p.st.length-1&&!(p.fl?.[j]&1)&&(!T||ready[s]<=T.s+T.o[j])){const n=nextTrip(g,j,ready[s]);if(n&&(!T||n.s+n.o[j]<T.s+T.o[j])){T=n;on=j;}}}}}
+  const nx=new Set();   // a vehicle arrival is kept even where walking is faster, because only vehicles may be followed by a walk
+  for(const [s,a] of ridden)if(a<best[s]){best[s]=arr[s]=a;pr.set(s,byRide.get(s));nx.add(s);}
+  let win=null,wa=Infinity;for(const [s,a] of ridden){const w=end.get(s);if(w!==undefined&&a+w<wa){wa=a+w;win=s;}}
+  for(const [s,a] of ridden)for(const [q,w] of FP[s])if(a+w<best[q]&&a+w<goal){best[q]=arr[q]=a+w;pr.set(q,{from:s,w,ride:byRide.get(s)});nx.add(q);}
+  if(win!==null&&(!out.length||wa<out[out.length-1].arr))out.push(build(k,win,wa,byRide));
+  ready=new Float64Array(N).fill(Infinity);for(const s of nx)ready[s]=arr[s]+buffer(S[s]);prev=arr;mark=nx;
+ }
+ function build(k,s,a,byRide){const legs=[];const w=end.get(s);if(w>0)legs.unshift({walk:w,a:s,b:null,end:1});
+  for(let first=1;k>0;k--,first=0){let e=first?byRide.get(s):par[k].get(s);if(e.from!==undefined){legs.unshift({walk:e.w,a:e.from,b:s});s=e.from;e=e.ride;}const p=P[e.p];legs.unshift({p,i:e.i,j:e.j,dep:e.T.s+e.T.o[e.i],arr:e.T.s+e.T.o[e.j],o:e.T.o,s:e.T.s});s=p.st[e.i];}
+  const w0=par[0].get(s).w;if(w0>0)legs.unshift({walk:w0,a:null,b:s});return {legs,arr:a,dep:legs.find(l=>l.p).dep-w0,rides:legs.filter(l=>l.p).length};}
+ return out;
+}
+const walkOf=j=>j.legs.reduce((a,l)=>a+(l.walk||0),0),cost=j=>j.arr+180*(j.rides-1)+walkOf(j)*.5;   // a change counts as 3 minutes, a minute on foot as half a minute extra
+function itinerary(starts,ends,ms){
+ const gs=tripsFor(ms),use=r=>!off.has(r.k),all=[];let t=Math.floor(ms/1e3);const t0=t;
+ for(let n=0;n<6;n++){const r=raptor(starts,ends,t,gs,use);if(!r.length)break;all.push(...r);t=Math.min(...r.map(j=>j.dep))+1+0;if(t>t0+5400)break;}
+ const good=all.filter((j,i)=>!all.some((q,m)=>m!==i&&q.dep>=j.dep&&q.arr<=j.arr&&q.rides<=j.rides&&(q.dep>j.dep||q.arr<j.arr||q.rides<j.rides||(cost(q)<cost(j)||cost(q)===cost(j)&&m<i))));
+ if(!good.length)return [];const b=good.reduce((a,j)=>cost(j)<cost(a)?j:a),lim=(b.arr-b.dep)*1.4+300;return [b,...good.filter(j=>j!==b&&j.arr-j.dep<=lim).sort((x,y)=>cost(x)-cost(y)).slice(0,4)].sort((x,y)=>x.dep-y.dep||x.arr-y.arr).map(j=>Object.assign(j,{top:j===b}));
+}
+/* A station means its own platforms plus every stop within walking distance. */
+function around(z){const m=new Map(z.g.map(s=>[s.i,0]));for(const s of z.g)for(const [q,w] of footpaths()[s.i])if(!(m.get(q)<=w))m.set(q,w);return [...m];}
+/* itinerary screens */
+let plan=null;const local=ms=>{const p=parts(ms);return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;};
+const unlocal=v=>{const d=v.slice(0,10).replace(/-/g,''),[h,m]=v.slice(11,16).split(':');let ms=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6),+h,+m);for(let i=0;i<2;i++){const p=parts(ms);ms+=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6),+h,+m)-Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute);}return ms;};
+const zname=z=>z==='me'?'My position':z.name;
+function openPlan(){if(!plan)plan={f:null,t:null,act:'f',at:0,res:[]};sel=null;pick=null;$('sheet').hidden=true;$('res').hidden=true;$('bar').hidden=true;$('chips').hidden=true;$('plan').hidden=false;$('stat').hidden=$('loc').hidden=false;$('pw').value=local(Date.now());dirty=true;if(!plan.f)$('pf').focus();}
+function closePlan(){plan=null;sel=null;$('plan').hidden=true;$('bar').hidden=$('chips').hidden=false;$('pf').value=$('pt').value='';$('q').value='';$('clr').hidden=true;$('res').hidden=true;closeSheet();}
+function suggest(a){plan.act=a;const q=plain($(a==='f'?'pf':'pt').value),T=q?STOPS.map((s,i)=>({s,i,k:s.q===q?0:s.q.startsWith(q)?1:(' '+s.q).includes(' '+q)?2:9})).filter(o=>o.k<9).sort((a,b)=>a.k-b.k||a.s.k-b.s.k||a.s.name.length-b.s.name.length).slice(0,10):[];
+ $('res').innerHTML=(a==='f'&&!q?'<button class="row" data-s="me"><span>My position</span></button>':'')+T.map(o=>`<button class="row" data-s="${o.i}"><span>${esc(o.s.name)}<small>${esc(linesAt(o.s).slice(0,9).map(r=>r.n).join(', '))}</small></span></button>`).join('')||(q?'<p style="padding:14px">No stop by that name.</p>':'');$('res').hidden=!$('res').innerHTML;}
+function setEnd(a,z){if(z==='me'){$('res').hidden=true;$('pf').value='Finding you…';navigator.geolocation?.getCurrentPosition(p=>{me={x:(p.coords.longitude-LON0)*KX,y:-(p.coords.latitude-LAT0)*KY};if(plan){plan.f='me';$('pf').value='My position';compute();}},()=>{$('pf').value='';$('pf').placeholder='Position not available, type a stop';},{enableHighAccuracy:true,timeout:1e4});return;}
+ plan[a]=z;$(a==='f'?'pf':'pt').value=z.name;$('res').hidden=true;$('pf').blur();$('pt').blur();if(!plan.t)$('pt').focus();else if(!plan.f)$('pf').focus();else compute();}
+for(const [id,a] of [['pf','f'],['pt','t']]){$(id).oninput=()=>{plan[a]=null;suggest(a);};$(id).onfocus=()=>{$(id).select();plan.act=a;if(!$(id).value)suggest(a);};$(id).onkeydown=e=>{if(e.key==='Enter')$('res').querySelector('button')?.click();};}
+$('px').onclick=closePlan;$('ps').onclick=()=>{if(plan.f==='me')return;[plan.f,plan.t]=[plan.t,plan.f];$('pf').value=plan.f?.name||'';$('pt').value=plan.t?.name||'';if(plan.f&&plan.t)compute();};
+$('pw').onchange=()=>{plan.at=$('pw').value?unlocal($('pw').value):0;compute();};$('pn').onclick=()=>{plan.at=0;$('pw').value=local(Date.now());compute();};
+function compute(){if(!plan?.f||!plan.t)return;const at=plan.at||Date.now();
+ const starts=plan.f==='me'?S.map(s=>[s.i,Math.round(Math.hypot(s.x-me.x,s.y-me.y)*DETOUR/WALK)]).filter(x=>x[1]<=1100):around(plan.f),ends=around(plan.t);
+ const o=plan.f==='me'?me:plan.f,w=Math.round(Math.hypot(o.x-plan.t.x,o.y-plan.t.y)*DETOUR/WALK);plan.walk=w;plan.res=plan.f===plan.t?[]:itinerary(starts,ends,at);plan.used=at;showOptions();}
+const mins=s=>{const m=Math.max(1,Math.round(s/60));return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0');},day=ms=>ymd(ms)===ymd(Date.now())?'':new Date(ms).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/Brussels'})+', ';
+function showOptions(){sel=null;pick=null;$('shn').hidden=true;$('sht').innerHTML=esc(zname(plan.f))+' to '+esc(plan.t.name)+`<small>${day(plan.used)}leaving from ${hm(plan.used)}, planned times</small>`;sheet();
+ const best=plan.res.find(j=>j.top),foot=plan.walk<1500&&(!best||plan.walk<=best.arr-plan.used/1e3+300);
+ $('body').innerHTML=(plan.f===plan.t?'<p>You are already there. Fastest trip ever.</p>':'')+(foot&&plan.f!==plan.t?`<p>On foot: about ${mins(plan.walk)}.</p>`:'')+plan.res.map((j,i)=>`<button class="opt" data-o="${i}"><span class="a"><span>${hm(j.dep*1e3)} to ${hm(j.arr*1e3)}${j.top?'<em>Best</em>':''}</span><span>${mins(j.arr-j.dep)}</span></span><span class="l">${j.legs.map(l=>l.p?badge(R[l.p.r]):l.walk>=60?`<small>walk ${mins(l.walk)}</small>`:'').filter(Boolean).join('')}<small>${j.rides===1?'direct':j.rides-1+(j.rides===2?' change':' changes')}</small></span></button>`).join('')+(plan.res.length||plan.f===plan.t?'':`<p>No trip found within 4 hours${off.size?'. Some modes are switched off in the filters':''}.</p>`);
+ let a=Math.min(o1().x,plan.t.x),c=Math.max(o1().x,plan.t.x),b=Math.min(o1().y,plan.t.y),d=Math.max(o1().y,plan.t.y);fit(a,b,c,d);}
+const o1=()=>plan.f==='me'?me:plan.f;
+function openTrip(i){const j=plan.res[i];sel={trip:j,lines:new Set(j.legs.filter(l=>l.p).map(l=>l.p.r))};pick=null;$('sht').innerHTML=`${hm(j.dep*1e3)} to ${hm(j.arr*1e3)}, ${mins(j.arr-j.dep)}<small>Planned times. Check the display at the stop.</small>`;sheet();
+ $('body').innerHTML='<div class="go2"><button data-back="1">All options</button></div>'+j.legs.map((l,n)=>l.p?`<div class="leg">${badge(R[l.p.r])}<div><p><b>${hm(l.dep*1e3)}</b> ${esc(S[l.p.st[l.i]].name)}</p><small>To ${esc(l.p.h)}, ${l.j-l.i} stop${l.j-l.i>1?'s':''}, ${mins(l.arr-l.dep)}</small><p><b>${hm(l.arr*1e3)}</b> ${esc(S[l.p.st[l.j]].name)}</p></div></div>`:l.walk<60&&n<j.legs.length-1&&n?`<div class="leg"><div><small>Change here</small></div></div>`:`<div class="leg"><div><p>Walk ${mins(l.walk)}${l.b!==null&&l.b!==undefined?' to '+esc(S[l.b].name):l.end?' to '+esc(plan.t.name):''}</p></div></div>`).join('');
+ let a=1e9,b=1e9,c=-1e9,d=-1e9;const q={};j.legs.filter(l=>l.p).forEach(l=>{for(let u=0;u<=20;u++){at(G[l.p.s],l.p.d[l.i]+(l.p.d[l.j]-l.p.d[l.i])*u/20,q);a=Math.min(a,q.x);c=Math.max(c,q.x);b=Math.min(b,q.y);d=Math.max(d,q.y);}});fit(a,b,c,d);}
+function drawTrip(g){const q={},w=[];let last=plan.f==='me'?me:null;for(const l of sel.trip.legs){if(!l.p)continue;const a=l.p.d[l.i],b=l.p.d[l.j],G0=G[l.p.s];g.setLineDash([]);g.beginPath();at(G0,a,q);g.moveTo(sx(q.x),sy(q.y));if(last)w.push([last,{x:q.x,y:q.y}]);for(let i=0;i<G0.n;i++)if(G0.c[i]>a&&G0.c[i]<b)g.lineTo(sx(G0.x[i]),sy(G0.y[i]));at(G0,b,q);g.lineTo(sx(q.x),sy(q.y));last={x:q.x,y:q.y};g.lineJoin=g.lineCap='round';g.lineWidth=11;g.strokeStyle=C.halo;g.stroke();g.lineWidth=7;g.strokeStyle=R[l.p.r].col;g.stroke();}
+ const tl=sel.trip.legs;if(last&&tl[tl.length-1].end)w.push([last,plan.t]);if(plan.f!=='me'&&w.length===0&&tl[0].walk){const l=tl.find(l=>l.p),z={};at(G[l.p.s],l.p.d[l.i],z);w.push([plan.f,z]);}
+ g.setLineDash([2,7]);g.lineWidth=4;g.strokeStyle=C.ink;for(const [a,b] of w){g.beginPath();g.moveTo(sx(a.x),sy(a.y));g.lineTo(sx(b.x),sy(b.y));g.stroke();}g.setLineDash([]);
+ g.font='600 14px system-ui,sans-serif';g.textBaseline='middle';const box=[];for(const l of sel.trip.legs)if(l.p)for(const k of [l.i,l.j]){const s=S[l.p.st[k]],x=sx(s.x),y=sy(s.y);g.beginPath();g.arc(x,y,6,0,7);g.fillStyle=C.stop;g.fill();g.lineWidth=3;g.strokeStyle=C.ink;g.stroke();if(box.some(b=>Math.abs(b[1]-y)<17&&Math.abs(b[0]-x)<110))continue;box.push([x,y]);const right=x>innerWidth-120;g.textAlign=right?'right':'left';const X=x+(right?-12:12);g.lineWidth=4;g.strokeStyle=C.halo;g.strokeText(s.name,X,y);g.fillStyle=C.ink;g.fillText(s.name,X,y);}g.textAlign='left';}
 
 /* ---------- refresh ---------- */
 function used(){const d=ymd(Date.now());let u={d,n:0};try{const s=JSON.parse(localStorage.getItem('caroule.used'));if(s?.d===d&&!!s.k===!!hasKey())u=s;}catch(e){}return u;}
@@ -199,7 +281,7 @@ async function refresh(manual){
   catch(e){if(!k||!navigator.onLine||ac.signal.aborted)throw e;keyOff='The keyed STIB feed cannot be reached from this app.';r=await fetch(LIVE,{signal:ac.signal,cache:'no-store'});}
   if(k&&(r.status===401||r.status===403)){keyOff='STIB refused this key.';r=await fetch(LIVE,{signal:ac.signal,cache:'no-store'});}clearTimeout(to);if(!r.ok)throw Error(r.status===429?'STIB asks to slow down. Using the timetable.':'STIB live feed is down. Using the timetable.');
   const j=await r.json();if(!Array.isArray(j.results))throw Error('STIB live feed is down. Using the timetable.');const pv=pick?.d!==undefined?pick:null;placeLive(j);liveFail='';
-  if(!live.v.length&&live.miss){liveFail='Live vehicles could not be placed. Using the timetable.';live=null;}
+  if(!live.v.length&&live.miss&&!live.parked){liveFail='Live vehicles could not be placed. Using the timetable.';live=null;}
   if(pv){place(Date.now());pick=live?.v.filter(v=>v.p===pv.p).sort((a,b)=>Math.abs(a.d-pv.cur)-Math.abs(b.d-pv.cur))[0]||null;}
  }catch(e){liveFail=!navigator.onLine?'Offline. Using the timetable.':/STIB/.test(e.message)?e.message:'No answer from the live feed. Using the timetable.';}
  if(manual)await checkUpdate();busy=false;$('ref').disabled=false;$('ref').textContent='Refresh';status();count();
@@ -211,7 +293,7 @@ const setKey=v=>{key=v;keyOff=false;try{v?localStorage.setItem('caroule.key',v):
 $('ksv').onclick=()=>{const v=$('key').value.trim();if(/^[\x21-\x7e]{8,200}$/.test(v))setKey(v);else $('use').textContent='That does not look like a key. Copy it again from the portal.';};$('kdel').onclick=()=>setKey('');
 function status(){
  const l=liveOn(),n=shown().length,last=calDays[calDays.length-1],out=ymd(Date.now())>last,ends=D.info.filter(i=>i.until<ymd(Date.now())).map(i=>i.op);
- $('stat').className=l?'live':'';$('stat').innerHTML=`<b>${l?'STIB live, '+hms(live.at):'Timetable, '+hm(Date.now())}</b>${n} on the road${l?`. De Lijn and TEC: timetable`:''}${l&&live.miss?`<br>${live.miss} live vehicle${live.miss>1?'s':''} off the usual route, not shown`:''}${key&&keyOff?`<span class="w">${esc(keyOff)} Using the free limit.</span>`:''}${!l&&liveFail?`<span class="w">${esc(liveFail)}</span>`:''}${out?'<span class="w">Timetable expired. Go online and refresh.</span>':ends.length?`<span class="w">Timetable expired: ${esc(ends.join(', '))}</span>`:''}`;
+ $('stat').className=l?'live':'';$('stat').innerHTML=`<b>${l?'STIB live, '+hms(live.at):'Timetable, '+hm(Date.now())}</b>${n} on the road${l?`. De Lijn and TEC: timetable`:''}${l&&live.miss?`<br>${live.miss} live vehicle${live.miss>1?'s':''} off the usual route, not shown`:''}${l&&live.parked?`<br>${live.parked} parked, line not in service, not shown`:''}${key&&keyOff?`<span class="w">${esc(keyOff)} Using the free limit.</span>`:''}${!l&&liveFail?`<span class="w">${esc(liveFail)}</span>`:''}${out?'<span class="w">Timetable expired. Go online and refresh.</span>':ends.length?`<span class="w">Timetable expired: ${esc(ends.join(', '))}</span>`:''}`;
 }
 
 /* ---------- map ---------- */
@@ -227,8 +309,9 @@ function drawBase(){
  dirty=false;const g=bc,k=view.k;g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle=C.bg;g.fillRect(0,0,innerWidth,innerHeight);
  g.setTransform(dpr*k,0,0,dpr*k,dpr*(innerWidth/2-view.x*k),dpr*(innerHeight/2-view.y*k));g.lineJoin=g.lineCap='round';
  const z=clamp(k/.05,.7,2.2),ord=[...R].sort((a,b)=>({3:0,0:1,1:2}[a.t]-{3:0,0:1,1:2}[b.t]));
- for(const r of ord){const v=vis(r),hi=sel&&v;if(!v&&(!sel||off.has(r.k)))continue;g.globalAlpha=hi?1:sel?C.dim:r.t===3?(dark?.42:.38):.85;g.strokeStyle=r.col;g.lineWidth=(hi?4.5:r.t===1?4:r.t===0?2.4:1.3)*z/k*(sel&&!v?.6:1);for(const s of r.shapes)g.stroke(G[s].p);}
+ for(const r of ord){const v=vis(r),hi=sel&&!sel.trip&&v;if(!v&&(!sel||off.has(r.k)))continue;g.globalAlpha=hi?1:sel||plan?.res.length?C.dim:r.t===3?(dark?.42:.38):.85;g.strokeStyle=r.col;g.lineWidth=(hi?4.5:r.t===1?4:r.t===0?2.4:1.3)*z/k*(sel&&!v?.6:1);for(const s of r.shapes)g.stroke(G[s].p);}
  g.globalAlpha=1;g.setTransform(dpr,0,0,dpr,0,0);
+ if(sel?.trip)return drawTrip(g);
  const on=s=>{const x=sx(s.x),y=sy(s.y);return x>-20&&x<innerWidth+20&&y>-20&&y<innerHeight+20;};
  const show=STOPS.filter(s=>on(s)&&(sel?.stop===s||(sel?s.g.some(o=>o.pats.some(([p])=>vis(R[P[p].r]))):s.g.some(o=>o.pats.some(([p])=>!off.has(R[P[p].r].k))))&&(s.k===0||sel?.line||k>(s.k===1?.07:.12))));
  const boxes=[];g.font='600 13px system-ui,sans-serif';g.textBaseline='middle';g.lineJoin='round';
@@ -237,7 +320,7 @@ function drawBase(){
  for(const s of show){if(!(s===sel?.stop||(s.k===0&&k>.06)||(sel?.line&&k>.03)||k>(s.k===1?.13:.2)))continue;const x=sx(s.x)+10,y=sy(s.y),w=g.measureText(s.name).width,b=[x-2,y-9,x+w+2,y+9];if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);g.strokeStyle=C.halo;g.lineWidth=4;g.strokeText(s.name,x,y);g.fillStyle=C.ink;g.fillText(s.name,x,y);}
 }
 function drawVeh(){
- const g=vc,k=view.k,big=k>.055||sel?.line;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,innerWidth,innerHeight);g.textAlign='center';g.textBaseline='middle';g.font='700 12px system-ui,sans-serif';
+ const g=vc,k=view.k,big=k>.055||sel?.line||sel?.trip;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,innerWidth,innerHeight);g.textAlign='center';g.textBaseline='middle';g.font='700 12px system-ui,sans-serif';
  const l=shown();for(const v of l){const x=sx(v.x),y=sy(v.y);if(x<-30||x>innerWidth+30||y<-30||y>innerHeight+30)continue;const p=v===pick;
   if(!big){g.beginPath();g.arc(x,y,v.r.t===3?3:4.2,0,7);g.fillStyle=v.r.col;g.fill();g.lineWidth=1;g.strokeStyle=C.ink;g.stroke();continue;}
   const w=Math.max(22,8+v.r.n.length*7.6),h=19;g.beginPath();g.roundRect(x-w/2,y-h/2,w,h,v.r.t===1?9.5:v.r.t===0?6:2);g.fillStyle=v.r.col;g.fill();g.lineWidth=p?4:1.5;g.strokeStyle=C.ink;g.stroke();g.fillStyle=v.r.ink;g.fillText(v.r.n,x,y+.5);}
@@ -253,7 +336,7 @@ cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const n=[e.clientX
 cv.onpointerup=e=>{pt.delete(e.pointerId);if(!pt.size){if(moved<=6)tap(e.clientX,e.clientY);try{localStorage.setItem('caroule.view',JSON.stringify(view));}catch(_){}}};cv.onpointercancel=e=>pt.delete(e.pointerId);
 cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY);};
 function zoom(f,x,y){const k=clamp(view.k*f,.012,1.2),wx=view.x+(x-innerWidth/2)/view.k,wy=view.y+(y-innerHeight/2)/view.k;view.k=k;view.x=wx-(x-innerWidth/2)/k;view.y=wy-(y-innerHeight/2)/k;dirty=true;}
-function tap(x,y){const near=(l,m)=>{let b=null;for(const o of l){const d=Math.hypot(sx(o.x)-x,sy(o.y)-y);if(d<m){m=d;b=o;}}return b;};
+function tap(x,y){if(plan)return;const near=(l,m)=>{let b=null;for(const o of l){const d=Math.hypot(sx(o.x)-x,sy(o.y)-y);if(d<m){m=d;b=o;}}return b;};
  const v=near(shown(),24);if(v&&(view.k>.03||sel))return openVeh(v);const s=near(STOPS.filter(s=>s.k===0||view.k>(s.k===1?.07:.12)||sel?.line&&s.g.some(o=>o.pats.some(([p])=>sel.line.has(P[p].r)))),22);if(s)return openStop(s);}
 $('loc').onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{me={x:(p.coords.longitude-LON0)*KX,y:-(p.coords.latitude-LAT0)*KY};if(Math.hypot(me.x,me.y)<2e4){view.x=me.x;view.y=me.y;view.k=Math.max(view.k,.15);dirty=true;}else{$('stat').innerHTML='<b>You are outside Brussels</b>';}},()=>{$('stat').innerHTML='<b>Position not available</b>Allow location for this site to use it.';},{enableHighAccuracy:true,timeout:1e4});};
 
@@ -262,7 +345,7 @@ let lastF=0,lastA=0,lastS=0;
 function frame(t){requestAnimationFrame(frame);if(!D||document.hidden)return;if(dirty)drawBase();else if(t-lastF<32)return;lastF=t;const n=Date.now();
  if(n-lastA>4e3||n<lastA){lastA=n;activate();}
  place(n);drawVeh();
- if(n-lastS>5e3||n<lastS){lastS=n;if($('sheet').hidden)status();else if(sel?.stop)fillStop();else if(pick){if(pick.d===undefined?n<pick.t0+pick.f.dur*1e3:liveOn())fillVeh();else{pick=null;openLine(sel.r,true);}}else count();}
+ if(n-lastS>5e3||n<lastS){lastS=n;if($('sheet').hidden)status();else if(plan){}else if(sel?.stop)fillStop();else if(pick){if(pick.d===undefined?n<pick.t0+pick.f.dur*1e3:liveOn())fillVeh();else{pick=null;openLine(sel.r,true);}}else count();}
  if(navigator.onLine&&n-lastTry>AUTO_EVERY())refresh(false);
 }
 addEventListener('online',()=>refresh(false));document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastA=lastS=0;}});
