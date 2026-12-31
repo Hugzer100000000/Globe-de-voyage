@@ -1,5 +1,5 @@
 // L'appli s'ouvre hors ligne ; les flux et la mer viennent toujours du réseau. Augmenter VERSION à chaque modification.
-const VERSION = '1', CACHE = 'ncs-app-' + VERSION;
+const VERSION = '2', CACHE = 'ncs-app-' + VERSION;
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(async f => {
   const r = await fetch(f + '?v=' + VERSION, { cache: 'reload' });

@@ -194,7 +194,9 @@ function partitions(d){
   const c=Math.hypot(hw,hs);if(d.H!=null){if(c<.03)hw=d.H;else{const f=d.H/c;if(f>.7&&f<1.4){hw*=f;hs*=f}}}
   return[{H:hw,T:tw,from:d.dw??d.dm??0,swell:false},{H:hs,T:ts,from:d.ds??d.dm??0,swell:true}];
 }
-return{g,N,L,NC,KC,DK,RAD,omega,domega,waveK,shape,spreadS,spreadNorm,vecTo,system,S,buildSea,profile,lerp,lerpDir,partitions,seeds};
+// Système dominant : le pic d'un spectre est proportionnel à H² x T
+const dominant=p=>p[0].H**2*p[0].T>=p[1].H**2*p[1].T?p[0]:p[1];
+return{g,N,L,NC,KC,DK,RAD,omega,domega,waveK,shape,spreadS,spreadNorm,vecTo,system,S,buildSea,profile,lerp,lerpDir,partitions,dominant,seeds};
 })();
 
 </script>
@@ -467,11 +469,11 @@ let attente=0;const majBientot=()=>{if(!attente)attente=requestAnimationFrame(()
 
 /* Lectures */
 function affiche(){
-  const d=E.d,[w,s]=E.parts,dom=w.H*w.H/w.T>=s.H*s.H/s.T?w:s,k=PHY.waveK(2*Math.PI/dom.T,E.h),lam=2*Math.PI/k,cel=lam/dom.T,H=Math.hypot(w.H,s.H);
+  const d=E.d,[w,s]=E.parts,dom=PHY.dominant(E.parts),k=PHY.waveK(2*Math.PI/dom.T,E.h),lam=2*Math.PI/k,cel=lam/dom.T,H=Math.hypot(w.H,s.H);
   $('l-h').textContent=fr(H)+' m';$('l-h2').textContent=`vent ${fr(w.H)} m, houle ${fr(s.H)} m`;
   if(H<.05){$('l-t').textContent='n. d.';$('l-t2').textContent='';$('l-d').textContent='n. d.';$('l-d2').textContent=''}
   else{$('l-t').textContent=fr(dom.T)+' s';$('l-t2').textContent=`${fr(lam,0)} m de long, ${fr(cel*3.6,0)} km/h`;
-  $('l-d').textContent=card(w.H>=s.H?w.from:s.from);$('l-d2').textContent=s.H>.1&&w.H>.1?`vent ${fr(w.from,0)}°, houle ${fr(s.from,0)}°`:`${fr(dom.from,0)}°`}
+  $('l-d').textContent=card(dom.from);$('l-d2').textContent=s.H>.1&&w.H>.1?`vent ${fr(w.from,0)}°, houle ${fr(s.from,0)}°`:`${fr(dom.from,0)}°`}
   $('l-c').textContent=d.cu==null?'n. d.':fr(d.cu,2)+' m/s';$('l-c2').textContent=d.cu==null?'pas de donnée ici':`vers ${card(d.cd||0)} (${fr(d.cd||0,0)}°), ${fr(d.cu*1.94384,1)} nœud${d.cu*1.94384>=1.95?'s':''}`;
   $('l-n').textContent=E.man||d.lvl==null?'n. d.':(d.lvl>=0?'+':'')+fr(d.lvl,2)+' m';$('l-n2').textContent=E.man?'réglage manuel':'marée et météo, eau à '+fr(d.sst,1)+' °C';
   $('l-p').textContent=fr(E.h,0)+' m';$('l-p2').textContent=E.man?.p!=null?'réglée à la main':E.pt.prof?'mesurée sur place':'relief ETOPO5';
@@ -637,7 +639,7 @@ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();R=null;$('panne').
 /* Démarrage */
 function demarre(s){if(s&&s.pt)E.pt=s.pt;
   majMer();lieux();dessineCarte();dessineSerie();
-  try{R=Rendu(cv);R.setSea(E.sea,E.h)}catch(e){$('panne').hidden=false;$('panne').textContent='La 3D demande WebGL2, que ce navigateur ne fournit pas ('+String(e.message).slice(0,120)+').'}
+  try{R=Rendu(cv);R.setSea(E.sea,E.h)}catch(e){$('etq').hidden=true;$('panne').hidden=false;$('panne').textContent='La 3D demande WebGL2, que ce navigateur ne fournit pas ('+String(e.message).slice(0,120)+').'}
   vue(s?.vue||'bloc');pause(E.pause);if(s?.man){E.man=s.man;majMer();for(const[k]of CU){}curseurs(false)}
   document.fonts?.load('600 13px Franklin').then(()=>{dessineCarte();dessineSerie()}).catch(()=>{});
   requestAnimationFrame(boucle);charge();chargeGrille().then(()=>flecheFixe())}
